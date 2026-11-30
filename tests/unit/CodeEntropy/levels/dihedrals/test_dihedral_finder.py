@@ -13,6 +13,7 @@ class FakeAtom:
 
     index: int
     bonded_atoms: Any = None
+    position: tuple[float, float, float] = (0.0, 0.0, 0.0)
 
 
 class FakeUniverseAtoms:
@@ -72,7 +73,7 @@ class FakeAtomGroup:
         universe: FakeUniverse | None = None,
     ) -> None:
         self._atoms = list(atoms)
-        self.residues = list(residues or [])
+        self.residues = FakeResidueGroup(residues or [])
         self.dihedrals = list(dihedrals or [])
         self._select_map = dict(select_map or {})
         self.universe = universe
@@ -88,12 +89,29 @@ class FakeAtomGroup:
     def __iter__(self):
         return iter(self._atoms)
 
+    def __getitem__(self, index: int) -> FakeAtomGroup:
+        return FakeAtomGroup([self._atoms[index]], universe=self.universe)
+
+    def center_of_geometry(self) -> tuple[float, float, float]:
+        n_atoms = len(self._atoms)
+        return tuple(
+            sum(atom.position[axis] for atom in self._atoms) / n_atoms
+            for axis in range(3)
+        )
+
     def __len__(self) -> int:
         return len(self._atoms)
 
     def __add__(self, other: FakeAtomGroup) -> FakeAtomGroup:
+        dihedrals = list(self.dihedrals)
+        dihedrals += [
+            dihedral
+            for dihedral in other.dihedrals
+            if not any(dihedral is existing for existing in dihedrals)
+        ]
         return FakeAtomGroup(
             self._atoms + other._atoms,
+            dihedrals=dihedrals,
             universe=self.universe or other.universe,
         )
 
@@ -110,6 +128,15 @@ class FakeResidue:
     """Small residue test double."""
 
     atoms: FakeAtomGroup
+    resindex: int = 0
+
+
+class FakeResidueGroup(list):
+    """List of residues exposing ``resindices`` like an MDAnalysis ResidueGroup."""
+
+    @property
+    def resindices(self) -> list[int]:
+        return [int(residue.resindex) for residue in self]
 
 
 @dataclass
@@ -185,21 +212,25 @@ def test_method_res_points_res():
     dd = DihedralDefinitions()
     atoms = [FakeAtom(index) for index in range(4)]
     universe = FakeUniverse(atoms)
-    atom_group = FakeAtomGroup(atoms, universe=universe)
-    dihedral = FakeDihedral(atom_group)
 
-    # Create bonds between consecutive residues.
-    atoms[0].bonded_atoms = FakeAtomGroup([atoms[1]], universe=universe)
-    atoms[1].bonded_atoms = FakeAtomGroup([atoms[0], atoms[2]], universe=universe)
-    atoms[2].bonded_atoms = FakeAtomGroup([atoms[1], atoms[3]], universe=universe)
-    atoms[3].bonded_atoms = FakeAtomGroup([atoms[2]], universe=universe)
+    residues = [
+        FakeResidue(FakeAtomGroup([atom], universe=universe), resindex=atom.index)
+        for atom in atoms
+    ]
 
-    residues = [FakeResidue(FakeAtomGroup([atom], universe=universe)) for atom in atoms]
+    # Each single-atom residue has exactly one edge atom, so that atom is used
+    # as the residue's point.
+    select_map = {
+        f"resindex {atom.index} and bonded not resindex {atom.index}": FakeAtomGroup(
+            [atom], universe=universe
+        )
+        for atom in atoms
+    }
 
     data_container = FakeAtomGroup(
         atoms,
         residues=residues,
-        dihedrals=[dihedral],
+        select_map=select_map,
         universe=universe,
     )
 
@@ -231,21 +262,34 @@ def test_method_res_pairs_ua():
 
 def test_method_res_pairs_res():
     dd = DihedralDefinitions()
-    atoms = [FakeAtom(index) for index in range(2)]
+    atoms = [FakeAtom(index, position=(float(index), 0.0, 0.0)) for index in range(4)]
     universe = FakeUniverse(atoms)
-    atom_group = FakeAtomGroup(atoms, universe=universe)
-    dihedral = FakeDihedral(atom_group)
 
-    # Create bonds between consecutive residues.
+    # Two residues of two atoms each, joined by a bond between atoms 1 and 2.
     atoms[0].bonded_atoms = FakeAtomGroup([atoms[1]], universe=universe)
-    atoms[1].bonded_atoms = FakeAtomGroup([atoms[0]], universe=universe)
+    atoms[1].bonded_atoms = FakeAtomGroup([atoms[0], atoms[2]], universe=universe)
+    atoms[2].bonded_atoms = FakeAtomGroup([atoms[1], atoms[3]], universe=universe)
+    atoms[3].bonded_atoms = FakeAtomGroup([atoms[2]], universe=universe)
 
-    residues = [FakeResidue(FakeAtomGroup([atom], universe=universe)) for atom in atoms]
+    residues = [
+        FakeResidue(FakeAtomGroup(atoms[0:2], universe=universe), resindex=0),
+        FakeResidue(FakeAtomGroup(atoms[2:4], universe=universe), resindex=1),
+    ]
+
+    # Atoms nearest each residue's centre of geometry.
+    select_map = {
+        "point 0.5 0.0 0.0 1.5 and resindex 0": FakeAtomGroup(
+            [atoms[0]], universe=universe
+        ),
+        "point 2.5 0.0 0.0 1.5 and resindex 1": FakeAtomGroup(
+            [atoms[3]], universe=universe
+        ),
+    }
 
     data_container = FakeAtomGroup(
         atoms,
         residues=residues,
-        dihedrals=[dihedral],
+        select_map=select_map,
         universe=universe,
     )
 
@@ -282,15 +326,27 @@ def test_method_ua_backbone_res():
     atom_group = FakeAtomGroup(atoms, universe=universe)
     dihedral = FakeDihedral(atom_group)
 
-    residues = [FakeResidue(FakeAtomGroup([atom], universe=universe)) for atom in atoms]
+    residues = [
+        FakeResidue(FakeAtomGroup([atom], universe=universe), resindex=atom.index)
+        for atom in atoms
+    ]
 
-    backbone = FakeAtomGroup(atoms, dihedrals=[dihedral], universe=universe)
+    # Backbone selection starts empty; each residue contributes its single
+    # edge atom, which takes part in the backbone dihedral.
+    select_map = {"name H and not name H": FakeAtomGroup([], universe=universe)}
+    select_map.update(
+        {
+            f"resindex {atom.index} and bonded not resindex {atom.index}": (
+                FakeAtomGroup([atom], dihedrals=[dihedral], universe=universe)
+            )
+            for atom in atoms
+        }
+    )
 
     data_container = FakeAtomGroup(
         atoms,
-        dihedrals=[dihedral],
         residues=residues,
-        select_map={"name H and not name H": backbone},
+        select_map=select_map,
         universe=universe,
     )
 
