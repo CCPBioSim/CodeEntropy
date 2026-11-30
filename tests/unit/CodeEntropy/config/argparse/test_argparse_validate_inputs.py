@@ -307,6 +307,34 @@ def test_check_input_axes_raises_for_invalid_values(resolver, make_args, value):
 
 
 @pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("ua_backbone", "ua_backbone"),
+        ("res_pairs", "res_pairs"),
+        ("res_bonds", "res_bonds"),
+        ("res_points", "res_points"),
+        (" RES_POINTS ", "res_points"),
+    ],
+)
+def test_check_input_conf_type_accepts_and_normalises_valid_values(
+    resolver, make_args, value, expected
+):
+    args = make_args(conf_type=value)
+
+    resolver._check_input_conf_type(args)
+
+    assert args.conf_type == expected
+
+
+@pytest.mark.parametrize("value", ["ua-backbone", "res_point", "", None])
+def test_check_input_conf_type_raises_for_invalid_values(resolver, make_args, value):
+    args = make_args(conf_type=value)
+
+    with pytest.raises(ValueError, match="Invalid 'conf_type'"):
+        resolver._check_input_conf_type(args)
+
+
+@pytest.mark.parametrize(
     ("raw", "expected"),
     [
         (None, {}),

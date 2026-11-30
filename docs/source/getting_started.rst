@@ -225,8 +225,11 @@ The ``top_traj_file`` argument is required; other arguments have default values.
      - ``RAD``
      - ``str``
    * - ``--conf_type``
-     - Method for identifying the residue level dihedrals for conformational entropy.
+     - Method for identifying the residue-level dihedrals for conformational entropy.
+       One of ``ua_backbone``, ``res_pairs``, ``res_bonds`` or ``res_points``. See
+       the conformational entropy section of :doc:`science` for details.
      - ``ua_backbone``
+     - ``str``
    * - ``--symmetry_number``
      - Rotational symmetry number (integer >= 0) used in the orientational entropy,
        replacing the value computed from the bond graph. ``VALUE`` applies to all
