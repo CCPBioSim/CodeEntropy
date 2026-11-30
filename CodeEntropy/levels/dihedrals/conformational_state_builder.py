@@ -138,73 +138,78 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
 
             return states_ua, states_res, flexible_ua, flexible_res
 
-        for group_id, molecules in groups.items():
-            if not molecules:
+        for group_id, complex_ids in groups.items():
+            for molecules in complex_ids:
+                if not molecules:
+                    if progress is not None and task is not None:
+                        progress.update(task, title=f"Group {group_id} (empty)")
+                        progress.advance(task)
+
+                    continue
+
                 if progress is not None and task is not None:
-                    progress.update(task, title=f"Group {group_id} (empty)")
+                    progress.update(task, title=f"Group {group_id}")
+
+                try:
+                    level_list = levels[molecules[0]]
+                except TypeError:
+                    molecules = [molecules]
+                    level_list = levels[molecules[0]]
+
+                topologies = self._discover_group_dihedral_topology(
+                    data_container=data_container,
+                    group_id=group_id,
+                    molecules=molecules,
+                    level_list=level_list,
+                )
+                tasks = self._build_conformation_chunk_tasks(
+                    topologies=topologies,
+                    frame_selection=frame_selection,
+                    chunk_size=chunk_size,
+                )
+                topology_by_order = {
+                    topology.molecule_order: topology for topology in topologies
+                }
+
+                observables = [
+                    self._collect_angle_observable(
+                        topology=topology_by_order[task_item.molecule_order],
+                        task=task_item,
+                        level_list=level_list,
+                    )
+                    for task_item in tasks
+                ]
+
+                peak_data = self._reduce_angle_observables_to_peak_data(
+                    observables=observables,
+                    level_list=level_list,
+                    bin_width=bin_width,
+                )
+
+                state_partials = [
+                    self._assign_state_partial_from_observable(
+                        observable=observable,
+                        topology=topology_by_order[observable.task.molecule_order],
+                        level_list=level_list,
+                        peaks_ua=peak_data.peaks_ua,
+                        peaks_res=peak_data.peaks_res,
+                    )
+                    for observable in observables
+                ]
+
+                state_data = self._reduce_state_partials(state_partials)
+
+                self._merge_group_state_data(
+                    group_id=group_id,
+                    state_data=state_data,
+                    states_ua=states_ua,
+                    states_res=states_res,
+                    flexible_ua=flexible_ua,
+                    flexible_res=flexible_res,
+                )
+
+                if progress is not None and task is not None:
                     progress.advance(task)
-
-                continue
-
-            if progress is not None and task is not None:
-                progress.update(task, title=f"Group {group_id}")
-
-            level_list = levels[molecules[0]]
-
-            topologies = self._discover_group_dihedral_topology(
-                data_container=data_container,
-                group_id=group_id,
-                molecules=molecules,
-                level_list=level_list,
-            )
-            tasks = self._build_conformation_chunk_tasks(
-                topologies=topologies,
-                frame_selection=frame_selection,
-                chunk_size=chunk_size,
-            )
-            topology_by_order = {
-                topology.molecule_order: topology for topology in topologies
-            }
-
-            observables = [
-                self._collect_angle_observable(
-                    topology=topology_by_order[task_item.molecule_order],
-                    task=task_item,
-                    level_list=level_list,
-                )
-                for task_item in tasks
-            ]
-
-            peak_data = self._reduce_angle_observables_to_peak_data(
-                observables=observables,
-                level_list=level_list,
-                bin_width=bin_width,
-            )
-
-            state_partials = [
-                self._assign_state_partial_from_observable(
-                    observable=observable,
-                    topology=topology_by_order[observable.task.molecule_order],
-                    level_list=level_list,
-                    peaks_ua=peak_data.peaks_ua,
-                    peaks_res=peak_data.peaks_res,
-                )
-                for observable in observables
-            ]
-
-            state_data = self._reduce_state_partials(state_partials)
-
-            self._merge_group_state_data(
-                group_id=group_id,
-                state_data=state_data,
-                states_ua=states_ua,
-                states_res=states_res,
-                flexible_ua=flexible_ua,
-                flexible_res=flexible_res,
-            )
-
-            if progress is not None and task is not None:
-                progress.advance(task)
 
         logger.debug("States UA: %s", states_ua)
         logger.debug("Number of flexible dihedrals UA: %s", flexible_ua)

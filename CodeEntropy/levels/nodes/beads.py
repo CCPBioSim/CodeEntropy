@@ -79,6 +79,7 @@ class BuildBeadsNode:
         """
         u = shared_data["reduced_universe"]
         levels: list[list[str]] = shared_data["levels"]
+        complex_list = shared_data["complex_list"]
 
         beads: BeadsMap = {}
         fragments = u.atoms.fragments
@@ -94,6 +95,11 @@ class BuildBeadsNode:
 
             if "polymer" in level_list:
                 self._add_polymer_beads(beads=beads, mol_id=mol_id, mol=mol)
+
+            if "complex" in level_list:
+                for complex_id in complex_list:
+                    if mol_id == complex_id[0]:
+                        self._add_complex_beads(beads=beads, complex_id=complex_id, u=u)
 
         shared_data["beads"] = beads
         return {"beads": beads}
@@ -176,6 +182,31 @@ class BuildBeadsNode:
             kept.append(atom_indices)
 
         beads[(mol_id, "polymer")] = kept
+
+    def _add_complex_beads(
+        self, beads: MutableMapping[BeadKey, list[np.ndarray]], complex_id, u
+    ) -> None:
+        """Compute and store polymer beads.
+
+        Args:
+            beads: Output bead mapping mutated in-place.
+            mol_id: Molecule (fragment) index.
+            mol: MDAnalysis AtomGroup representing the molecule.
+        """
+        data_container = u.fragments[complex_id]
+        complex_beads = self._hier.get_beads(data_container, "complex")
+        kept: list[np.ndarray] = []
+
+        mol_id = complex_id[0]
+        for bead_i, bead in enumerate(complex_beads):
+            atom_indices = self._validate_bead_indices(
+                bead, mol_id=mol_id, level="complex", bead_i=bead_i
+            )
+            if atom_indices is None:
+                continue
+            kept.append(atom_indices)
+
+        beads[(mol_id, "complex")] = kept
 
     @staticmethod
     def _validate_bead_indices(

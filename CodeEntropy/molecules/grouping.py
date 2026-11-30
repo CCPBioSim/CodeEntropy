@@ -56,7 +56,9 @@ class MoleculeGrouper:
           index observed for that signature.
     """
 
-    def grouping_molecules(self, universe, grouping: str) -> MoleculeGroups:
+    def grouping_molecules(
+        self, universe, grouping: str, complex_list
+    ) -> MoleculeGroups:
         """Group molecules according to a selected strategy.
 
         Args:
@@ -71,7 +73,7 @@ class MoleculeGrouper:
         """
         config = GroupingConfig(strategy=grouping)
         grouper = self._get_strategy(config.strategy)
-        groups = grouper(universe)
+        groups = grouper(universe, complex_list)
 
         self._log_summary(groups)
         return groups
@@ -98,8 +100,8 @@ class MoleculeGrouper:
         except KeyError as exc:
             raise ValueError(f"Unknown grouping strategy: {strategy!r}") from exc
 
-    def _group_each(self, universe) -> MoleculeGroups:
-        """Create one group per molecule.
+    def _group_each(self, universe, complex_list) -> MoleculeGroups:
+        """Create one group per molecule or complex.
 
         Args:
             universe: MDAnalysis Universe.
@@ -107,10 +109,14 @@ class MoleculeGrouper:
         Returns:
             Dict where each molecule id maps to a singleton list [molecule id].
         """
-        n_molecules = self._num_molecules(universe)
-        return {mol_id: [mol_id] for mol_id in range(n_molecules)}
+        groups: MoleculeGroups = {}
 
-    def _group_by_signature(self, universe) -> MoleculeGroups:
+        for complex_id in complex_list:
+            groups[complex_id[0]] = [complex_id]
+
+        return groups
+
+    def _group_by_signature(self, universe, complex_list) -> MoleculeGroups:
         """Group molecules by chemical signature with stable group IDs.
 
         Signature is defined as:
@@ -131,10 +137,12 @@ class MoleculeGrouper:
         signature_to_rep: dict[Signature, MoleculeId] = {}
         groups: MoleculeGroups = {}
 
-        for mol_id, fragment in enumerate(fragments):
+        for complex_id in complex_list:
+            fragment = fragments[complex_id[0]]
             signature = self._signature(fragment)
-            rep_id = self._representative_id(signature_to_rep, signature, mol_id)
-            groups.setdefault(rep_id, []).append(mol_id)
+            rep_id = self._representative_id(signature_to_rep, signature, complex_id[0])
+
+            groups.setdefault(rep_id, []).append(complex_id[0])
 
         return groups
 

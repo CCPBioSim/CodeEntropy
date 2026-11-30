@@ -41,28 +41,36 @@ class Neighbors:
         frame_index = int(frame_index)
         frame_counts: NeighborCounts = {}
 
-        for group_id, molecule_ids in groups.items():
-            if not molecule_ids:
-                frame_counts[group_id] = (0, 0)
-                continue
+        for group_id, complex_ids in groups.items():
+            for molecule_ids in complex_ids:
+                if not molecule_ids:
+                    frame_counts[group_id] = (0, 0)
+                    continue
 
-            highest_level = levels[molecule_ids[0]][-1]
-            total_neighbors = 0
-            sample_count = 0
+                try:
+                    rep_id = molecule_ids[0]
+                except TypeError:
+                    molecule_ids = [molecule_ids]
+                    rep_id = molecule_ids[0]
+                highest_level = levels[rep_id][-1]
+                total_neighbors = 0
+                sample_count = 0
 
-            for molecule_id in molecule_ids:
-                neighbors = self._get_neighbors_for_molecule(
-                    universe=universe,
-                    molecule_id=molecule_id,
-                    highest_level=highest_level,
-                    frame_source=frame_source,
-                    frame_index=frame_index,
-                    search_type=search_type,
-                )
-                total_neighbors += len(neighbors)
-                sample_count += 1
+                for molecule_id in molecule_ids:
+                    # temp
+                    print(f"neighbors molecule_id {molecule_id}")
+                    neighbors = self._get_neighbors_for_molecule(
+                        universe=universe,
+                        molecule_id=molecule_id,
+                        highest_level=highest_level,
+                        frame_source=frame_source,
+                        frame_index=frame_index,
+                        search_type=search_type,
+                    )
+                    total_neighbors += len(neighbors)
+                    sample_count += 1
 
-            frame_counts[group_id] = (total_neighbors, sample_count)
+                frame_counts[group_id] = (total_neighbors, sample_count)
 
         return frame_counts
 
@@ -76,22 +84,27 @@ class Neighbors:
         symmetry_number: dict[int, int] = {}
         linear: dict[int, bool] = {}
 
-        for group_id, molecule_ids in groups.items():
-            if not molecule_ids:
-                symmetry_number[group_id] = 0
-                linear[group_id] = False
-                continue
+        for group_id, complex_ids in groups.items():
+            for molecule_ids in complex_ids:
+                if not molecule_ids:
+                    symmetry_number[group_id] = 0
+                    linear[group_id] = False
+                    continue
 
-            rdkit_mol, number_heavy, number_hydrogen = self._get_rdkit_mol(
-                universe,
-                molecule_ids[0],
-            )
-            symmetry_number[group_id] = self._get_symmetry_number(
-                rdkit_mol,
-                number_heavy,
-                number_hydrogen,
-            )
-            linear[group_id] = self._get_linear(rdkit_mol, number_heavy)
+                try:
+                    rep_id = molecule_ids[0]
+                except TypeError:
+                    rep_id = molecule_ids
+                rdkit_mol, number_heavy, number_hydrogen = self._get_rdkit_mol(
+                    universe,
+                    rep_id,
+                )
+                symmetry_number[group_id] = self._get_symmetry_number(
+                    rdkit_mol,
+                    number_heavy,
+                    number_hydrogen,
+                )
+                linear[group_id] = self._get_linear(rdkit_mol, number_heavy)
 
         return symmetry_number, linear
 
@@ -153,7 +166,7 @@ class Neighbors:
         number_heavy: int,
         number_hydrogen: int,
     ) -> int:
-        """Calculate the molecular symmetry number used by orientational entropy."""
+        """Guess the molecular symmetry number used by orientational entropy."""
         if number_heavy > 1:
             heavy_atom_mol = Chem.RemoveHs(rdkit_mol)
             matches = rdkit_mol.GetSubstructMatches(

@@ -37,19 +37,19 @@ class CovarianceChunkPartial:
     """Compact, mergeable covariance partial for one frame chunk."""
 
     force: dict[str, dict[Any, Any]] = field(
-        default_factory=lambda: {"ua": {}, "res": {}, "poly": {}}
+        default_factory=lambda: {"ua": {}, "residue": {}, "polymer": {}, "complex": {}}
     )
     torque: dict[str, dict[Any, Any]] = field(
-        default_factory=lambda: {"ua": {}, "res": {}, "poly": {}}
+        default_factory=lambda: {"ua": {}, "residue": {}, "polymer": {}, "complex": {}}
     )
     frame_counts: dict[str, dict[Any, int]] = field(
-        default_factory=lambda: {"ua": {}, "res": {}, "poly": {}}
+        default_factory=lambda: {"ua": {}, "residue": {}, "polymer": {}, "complex": {}}
     )
     forcetorque: dict[str, dict[Any, Any]] = field(
-        default_factory=lambda: {"res": {}, "poly": {}}
+        default_factory=lambda: {"residue": {}, "polymer": {}, "complex": {}}
     )
     forcetorque_counts: dict[str, dict[Any, int]] = field(
-        default_factory=lambda: {"res": {}, "poly": {}}
+        default_factory=lambda: {"residue": {}, "polymer": {}, "complex": {}}
     )
 
 
@@ -133,48 +133,71 @@ def reduce_frame_covariance_into_partial(
             n,
         )
 
-    for group_id, force_matrix in f_frame["res"].items():
-        partial.frame_counts["res"][group_id] = (
-            partial.frame_counts["res"].get(group_id, 0) + 1
+    for group_id, force_matrix in f_frame["residue"].items():
+        partial.frame_counts["residue"][group_id] = (
+            partial.frame_counts["residue"].get(group_id, 0) + 1
         )
-        n = partial.frame_counts["res"][group_id]
-        partial.force["res"][group_id] = incremental_mean_value(
-            partial.force["res"].get(group_id),
+        n = partial.frame_counts["residue"][group_id]
+        partial.force["residue"][group_id] = incremental_mean_value(
+            partial.force["residue"].get(group_id),
             force_matrix,
             n,
         )
 
-    for group_id, torque_matrix in t_frame["res"].items():
-        if group_id not in partial.frame_counts["res"]:
-            partial.frame_counts["res"][group_id] = (
-                partial.frame_counts["res"].get(group_id, 0) + 1
+    for group_id, torque_matrix in t_frame["residue"].items():
+        if group_id not in partial.frame_counts["residue"]:
+            partial.frame_counts["residue"][group_id] = (
+                partial.frame_counts["residue"].get(group_id, 0) + 1
             )
-        n = partial.frame_counts["res"][group_id]
-        partial.torque["res"][group_id] = incremental_mean_value(
-            partial.torque["res"].get(group_id),
+        n = partial.frame_counts["residue"][group_id]
+        partial.torque["residue"][group_id] = incremental_mean_value(
+            partial.torque["residue"].get(group_id),
             torque_matrix,
             n,
         )
 
-    for group_id, force_matrix in f_frame["poly"].items():
-        partial.frame_counts["poly"][group_id] = (
-            partial.frame_counts["poly"].get(group_id, 0) + 1
+    for group_id, force_matrix in f_frame["polymer"].items():
+        partial.frame_counts["polymer"][group_id] = (
+            partial.frame_counts["polymer"].get(group_id, 0) + 1
         )
-        n = partial.frame_counts["poly"][group_id]
-        partial.force["poly"][group_id] = incremental_mean_value(
-            partial.force["poly"].get(group_id),
+        n = partial.frame_counts["polymer"][group_id]
+        partial.force["polymer"][group_id] = incremental_mean_value(
+            partial.force["polymer"].get(group_id),
             force_matrix,
             n,
         )
 
-    for group_id, torque_matrix in t_frame["poly"].items():
-        if group_id not in partial.frame_counts["poly"]:
-            partial.frame_counts["poly"][group_id] = (
-                partial.frame_counts["poly"].get(group_id, 0) + 1
+    for group_id, torque_matrix in t_frame["polymer"].items():
+        if group_id not in partial.frame_counts["polymer"]:
+            partial.frame_counts["polymer"][group_id] = (
+                partial.frame_counts["polymer"].get(group_id, 0) + 1
             )
-        n = partial.frame_counts["poly"][group_id]
-        partial.torque["poly"][group_id] = incremental_mean_value(
-            partial.torque["poly"].get(group_id),
+        n = partial.frame_counts["polymer"][group_id]
+        partial.torque["polymer"][group_id] = incremental_mean_value(
+            partial.torque["polymer"].get(group_id),
+            torque_matrix,
+            n,
+        )
+
+    for group_id, force_matrix in f_frame["complex"].items():
+        partial.frame_counts["complex"][group_id] = (
+            partial.frame_counts["complex"].get(group_id, 0) + 1
+        )
+        n = partial.frame_counts["complex"][group_id]
+        partial.force["complex"][group_id] = incremental_mean_value(
+            partial.force["complex"].get(group_id),
+            force_matrix,
+            n,
+        )
+
+    for group_id, torque_matrix in t_frame["complex"].items():
+        if group_id not in partial.frame_counts["complex"]:
+            partial.frame_counts["complex"][group_id] = (
+                partial.frame_counts["complex"].get(group_id, 0) + 1
+            )
+        n = partial.frame_counts["complex"][group_id]
+        partial.torque["complex"][group_id] = incremental_mean_value(
+            partial.torque["complex"].get(group_id),
             torque_matrix,
             n,
         )
@@ -183,24 +206,35 @@ def reduce_frame_covariance_into_partial(
         return
 
     ft_frame = frame_out["forcetorque"]
-    for group_id, matrix in ft_frame.get("res", {}).items():
-        partial.forcetorque_counts["res"][group_id] = (
-            partial.forcetorque_counts["res"].get(group_id, 0) + 1
+    for group_id, matrix in ft_frame.get("residue", {}).items():
+        partial.forcetorque_counts["residue"][group_id] = (
+            partial.forcetorque_counts["residue"].get(group_id, 0) + 1
         )
-        n = partial.forcetorque_counts["res"][group_id]
-        partial.forcetorque["res"][group_id] = incremental_mean_value(
-            partial.forcetorque["res"].get(group_id),
+        n = partial.forcetorque_counts["residue"][group_id]
+        partial.forcetorque["residue"][group_id] = incremental_mean_value(
+            partial.forcetorque["residue"].get(group_id),
             matrix,
             n,
         )
 
-    for group_id, matrix in ft_frame.get("poly", {}).items():
-        partial.forcetorque_counts["poly"][group_id] = (
-            partial.forcetorque_counts["poly"].get(group_id, 0) + 1
+    for group_id, matrix in ft_frame.get("polymer", {}).items():
+        partial.forcetorque_counts["polymer"][group_id] = (
+            partial.forcetorque_counts["polymer"].get(group_id, 0) + 1
         )
-        n = partial.forcetorque_counts["poly"][group_id]
-        partial.forcetorque["poly"][group_id] = incremental_mean_value(
-            partial.forcetorque["poly"].get(group_id),
+        n = partial.forcetorque_counts["polymer"][group_id]
+        partial.forcetorque["polymer"][group_id] = incremental_mean_value(
+            partial.forcetorque["polymer"].get(group_id),
+            matrix,
+            n,
+        )
+
+    for group_id, matrix in ft_frame.get("complex", {}).items():
+        partial.forcetorque_counts["complex"][group_id] = (
+            partial.forcetorque_counts["complex"].get(group_id, 0) + 1
+        )
+        n = partial.forcetorque_counts["complex"][group_id]
+        partial.forcetorque["complex"][group_id] = incremental_mean_value(
+            partial.forcetorque["complex"].get(group_id),
             matrix,
             n,
         )

@@ -146,6 +146,12 @@ ARG_SPECS: dict[str, ArgSpec] = {
         default="molecules",
         help="How to group molecules for averaging",
     ),
+    "complexes": ArgSpec(
+        type=list,
+        nargs="+",
+        default=None,
+        help="Array(s) specifying group(s) of molecule indexes to treat as a complex.",
+    ),
     "combined_forcetorque": ArgSpec(
         type=bool,
         default=True,

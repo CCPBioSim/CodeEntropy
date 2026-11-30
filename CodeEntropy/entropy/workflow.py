@@ -96,9 +96,10 @@ class EntropyWorkflow:
 
         reduced_universe = self._build_reduced_universe(frame_selection)
 
-        levels = self._detect_levels(reduced_universe)
+        complexes = self._args.complexes
+        complex_list, levels = self._detect_levels(reduced_universe, complexes)
         groups = self._group_molecules.grouping_molecules(
-            reduced_universe, self._args.grouping
+            reduced_universe, self._args.grouping, complex_list
         )
 
         nonwater_groups, water_groups = self._split_water_groups(
@@ -118,6 +119,7 @@ class EntropyWorkflow:
             reduced_universe=reduced_universe,
             levels=levels,
             groups=nonwater_groups,
+            complex_list=complex_list,
             frame_selection=frame_selection,
         )
 
@@ -198,6 +200,7 @@ class EntropyWorkflow:
         reduced_universe: Any,
         levels: Any,
         groups: Mapping[int, Any],
+        complex_list: Any,
         frame_selection: FrameSelection,
     ) -> SharedData:
         """Build the shared_data dict used by nodes and graphs.
@@ -225,6 +228,7 @@ class EntropyWorkflow:
             "universe": self._universe,
             "reduced_universe": reduced_universe,
             "levels": levels,
+            "complex_list": complex_list,
             "groups": dict(groups),
             "start": frame_selection.source_start,
             "end": frame_selection.source_stop_exclusive,
@@ -313,7 +317,7 @@ class EntropyWorkflow:
 
         return reduced_atoms
 
-    def _detect_levels(self, reduced_universe: Any) -> Any:
+    def _detect_levels(self, reduced_universe: Any, complexes: Any) -> Any:
         """Detect hierarchy levels for each molecule in the reduced universe.
 
         Args:
@@ -323,8 +327,10 @@ class EntropyWorkflow:
             Levels structure as returned by `HierarchyBuilder.select_levels`.
         """
         level_hierarchy = HierarchyBuilder()
-        _number_molecules, levels = level_hierarchy.select_levels(reduced_universe)
-        return levels
+        complex_list, levels = level_hierarchy.select_levels(
+            reduced_universe, complexes
+        )
+        return complex_list, levels
 
     def _split_water_groups(
         self,
@@ -355,15 +361,30 @@ class EntropyWorkflow:
         water_atoms = universe.select_atoms("water")
         water_resids = {res.resid for res in water_atoms.residues}
 
-        water_groups = {
-            gid: mol_ids
-            for gid, mol_ids in sorted(groups.items())
-            if any(
-                res.resid in water_resids
-                for mol in [universe.atoms.fragments[i] for i in mol_ids]
-                for res in mol.residues
-            )
-        }
+        #   water_groups = {
+        #       gid: mol_ids
+        #       for gid, mol_ids in sorted(groups.items())
+        #       if any(
+        #           res.resid in water_resids
+        #           for mol in [universe.atoms.fragments[i] for i in mol_ids]
+        #           for res in mol.residues
+        #       )
+        #   }
+
+        water_groups = []
+        for group_id, complex_id in sorted(groups.items()):
+            for mol_id in complex_id:
+                try:
+                    rep_id = mol_id[0]
+                except TypeError:
+                    rep_id = mol_id
+                if any(
+                    res.resid in water_resids
+                    for mol in [universe.atoms.fragments[rep_id]]
+                    for res in mol.residues
+                ):
+                    water_groups.append(group_id)
+
         nonwater_groups = {
             gid: g for gid, g in sorted(groups.items()) if gid not in water_groups
         }

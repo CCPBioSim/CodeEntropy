@@ -52,28 +52,32 @@ class OrientationalEntropyNode:
 
         results: dict[int, float] = {}
 
-        for group_id, mol_ids in sorted(groups.items()):
+        for group_id, complex_ids in sorted(groups.items()):
             results[group_id] = 0
-            if not mol_ids:
-                continue
-            rep_mol_id = mol_ids[0]
-            highest_level = levels[rep_mol_id][-1]
+            for mol_ids in complex_ids:
+                if not mol_ids:
+                    continue
+                try:
+                    rep_mol_id = mol_ids[0]
+                except TypeError:
+                    rep_mol_id = mol_ids
+                highest_level = levels[rep_mol_id][-1]
 
-            neighbor = neighbors[group_id]
-            symmetry = symmetry_number[group_id]
-            line = linear[group_id]
+                neighbor = neighbors[group_id]
+                symmetry = symmetry_number[group_id]
+                line = linear[group_id]
 
-            result_value = oe.calculate(
-                neighbor,
-                symmetry,
-                line,
-            )
-            results[group_id] = result_value
-
-            if reporter is not None:
-                reporter.add_results_data(
-                    group_id, highest_level, "Orientational", result_value
+                result_value = oe.calculate(
+                    neighbor,
+                    symmetry,
+                    line,
                 )
+                results[group_id] = result_value
+
+                if reporter is not None:
+                    reporter.add_results_data(
+                        group_id, highest_level, "Orientational", result_value
+                    )
 
         shared_data["orientational_entropy"] = results
 

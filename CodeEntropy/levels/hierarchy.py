@@ -32,7 +32,7 @@ class HierarchyBuilder:
     provides structural information (levels and beads).
     """
 
-    def select_levels(self, data_container) -> tuple[int, list[list[str]]]:
+    def select_levels(self, data_container, complexes) -> tuple[int, list[list[str]]]:
         """Select applicable hierarchy levels for each molecule in the container.
 
         A molecule is always assigned the `united_atom` level.
@@ -52,24 +52,67 @@ class HierarchyBuilder:
                 (strings) for that molecule in increasing coarseness.
         """
         number_molecules = len(data_container.atoms.fragments)
-        logger.debug(f"The number of molecules is {number_molecules}.")
+        logger.debug("The number of molecules is %d.", number_molecules)
 
         fragments = data_container.atoms.fragments
+
         levels: list[list[str]] = [[] for _ in range(number_molecules)]
 
-        for mol_id in range(number_molecules):
-            levels[mol_id].append("united_atom")
+        complex_list = self._get_complex_list(data_container, complexes)
+        n_complexes = len(complex_list)
 
-            heavy_atoms = fragments[mol_id].select_atoms("prop mass > 1.1")
-            if len(heavy_atoms) > 1:
-                levels[mol_id].append("residue")
+        for c_index in range(n_complexes):
+            molecules = complex_list[c_index]
+            for mol_id in molecules:
+                levels[mol_id] = ["united_atom"]
 
-                number_residues = len(heavy_atoms.residues)
-                if number_residues > 1:
-                    levels[mol_id].append("polymer")
+                heavy_atoms = fragments[mol_id].select_atoms("prop mass > 1.1")
+                if len(heavy_atoms) > 1:
+                    levels[mol_id].append("residue")
 
-        logger.debug(f"Selected levels: {levels}")
-        return number_molecules, levels
+                    number_residues = len(heavy_atoms.residues)
+                    if number_residues > 1:
+                        levels[mol_id].append("polymer")
+
+            if len(molecules) > 1:
+                levels[molecules[0]].append("complex")
+
+        # TEMP TODO
+        print(f"complex_list {complex_list}")
+
+        logger.debug("Selected levels: %s", levels)
+        return complex_list, levels
+
+    def _get_complex_list(self, data_container, complexes):
+        """Create list of complexes.
+
+        Args:
+            data_container: an MDAnalysis universe
+            complexes: the user supplied identification of complexes
+
+        Returns:
+            complex_list
+        """
+        complex_list: list = []
+        complex_members = []
+        n_molecules = len(data_container.atoms.fragments)
+        mol_ids = list(range(n_molecules))
+
+        if complexes is None:
+            for mol_id in mol_ids:
+                complex_list.append([mol_id])
+            return complex_list
+
+        for complex_id in complexes:
+            complex_list.append(complex_id)
+            for x in complex_id:
+                complex_members.append(x)
+        for mol_id in mol_ids:
+            if any(x == mol_id for x in complex_members):
+                continue
+            complex_list.append([mol_id])
+
+        return complex_list
 
     def get_beads(self, data_container, level: str) -> list:
         """Build beads for a given container at a given hierarchy level.
@@ -77,7 +120,7 @@ class HierarchyBuilder:
         Args:
             data_container: An MDAnalysis AtomGroup representing a molecule or
                 other container that has `.select_atoms(...)` and `.residues`.
-            level: One of {"united_atom", "residue", "polymer"}.
+            level: One of {"united_atom", "residue", "polymer", "complex"}.
 
         Returns:
             A list of MDAnalysis AtomGroups representing beads at that level.
@@ -85,7 +128,7 @@ class HierarchyBuilder:
         Raises:
             ValueError: If `level` is not a supported hierarchy level.
         """
-        if level == "polymer":
+        if level in ("polymer", "complex"):
             return [data_container.select_atoms("all")]
 
         if level == "residue":

@@ -53,39 +53,43 @@ class ConfigurationalEntropyNode:
         fragments = universe.atoms.fragments
         results: dict[int, dict[str, float]] = {}
 
-        for group_id, mol_ids in sorted(groups.items()):
+        for group_id, complex_ids in sorted(groups.items()):
             results[group_id] = {"ua": 0.0, "res": 0.0, "poly": 0.0}
-            if not mol_ids:
-                continue
+            for mol_ids in complex_ids:
+                if not mol_ids:
+                    continue
 
-            rep_mol_id = mol_ids[0]
-            rep_mol = fragments[rep_mol_id]
-            level_list = levels[rep_mol_id]
+                try:
+                    rep_mol_id = mol_ids[0]
+                except TypeError:
+                    rep_mol_id = mol_ids
+                rep_mol = fragments[rep_mol_id]
+                level_list = levels[rep_mol_id]
 
-            if "united_atom" in level_list:
-                ua_total = self._compute_ua_entropy_for_group(
-                    ce=ce,
-                    group_id=group_id,
-                    residues=rep_mol.residues,
-                    states_ua=states_ua,
-                    n_frames=n_frames,
-                    reporter=reporter,
-                )
-                results[group_id]["ua"] = ua_total
-
-            if "residue" in level_list:
-                res_val = self._compute_residue_entropy_for_group(
-                    ce=ce,
-                    group_id=group_id,
-                    states_res=states_res,
-                    n_frames=n_frames,
-                )
-                results[group_id]["res"] = res_val
-
-                if reporter is not None:
-                    reporter.add_results_data(
-                        group_id, "residue", "Conformational", res_val
+                if "united_atom" in level_list:
+                    ua_total = self._compute_ua_entropy_for_group(
+                        ce=ce,
+                        group_id=group_id,
+                        residues=rep_mol.residues,
+                        states_ua=states_ua,
+                        n_frames=n_frames,
+                        reporter=reporter,
                     )
+                    results[group_id]["ua"] = ua_total
+
+                if "residue" in level_list:
+                    res_val = self._compute_residue_entropy_for_group(
+                        ce=ce,
+                        group_id=group_id,
+                        states_res=states_res,
+                        n_frames=n_frames,
+                    )
+                    results[group_id]["residue"] = res_val
+
+                    if reporter is not None:
+                        reporter.add_results_data(
+                            group_id, "residue", "Conformational", res_val
+                        )
 
         shared_data["configurational_entropy"] = results
 

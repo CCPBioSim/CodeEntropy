@@ -19,7 +19,7 @@ class DetectLevelsNode:
 
     Produces:
         shared_data["levels"]
-        shared_data["number_molecules"]
+        shared_data["complex_list"]
     """
 
     def __init__(self) -> None:
@@ -42,18 +42,19 @@ class DetectLevelsNode:
             KeyError: If required keys are missing.
         """
         universe = shared_data["reduced_universe"]
+        complexes = shared_data["args"].complexes
 
-        number_molecules, levels = self._detect_levels(universe)
+        complex_list, levels = self._detect_levels(universe, complexes)
 
         shared_data["levels"] = levels
-        shared_data["number_molecules"] = number_molecules
+        shared_data["complex_list"] = complex_list
 
         return {
             "levels": levels,
-            "number_molecules": number_molecules,
+            "complex_list": complex_list,
         }
 
-    def _detect_levels(self, universe: Any) -> tuple[int, Levels]:
+    def _detect_levels(self, universe: Any, complexes) -> tuple[int, Levels]:
         """Delegate level detection to HierarchyBuilder.
 
         Args:
@@ -62,4 +63,4 @@ class DetectLevelsNode:
         Returns:
             Tuple of molecule count and levels list.
         """
-        return self._hierarchy.select_levels(universe)
+        return self._hierarchy.select_levels(universe, complexes)

@@ -47,10 +47,13 @@ class DetectMoleculesNode:
             KeyError: If required keys are missing.
         """
         universe = self._ensure_reduced_universe(shared_data)
+        complex_list = shared_data["complex_list"]
 
         grouping_strategy = self._get_grouping_strategy(shared_data)
 
-        groups = self._grouping.grouping_molecules(universe, grouping_strategy)
+        groups = self._grouping.grouping_molecules(
+            universe, grouping_strategy, complex_list
+        )
         number_molecules = self._count_molecules(universe)
 
         shared_data["groups"] = groups

@@ -58,7 +58,9 @@ class DihedralTopologyDiscovery:
         """
         topologies: list[MoleculeDihedralTopology] = []
 
-        for molecule_order, molecule_id in enumerate(molecules):
+        molecule_order = 0
+
+        for molecule_id in molecules:
             mol = self._extract_topology_fragment(data_container, molecule_id)
             num_residues = len(mol.residues)
             ua_dihedrals_by_residue: dict[int, list[Any]] = {}
@@ -85,6 +87,7 @@ class DihedralTopologyDiscovery:
                     residue_dihedrals=residue_dihedrals,
                 )
             )
+            molecule_order += 1
 
         return topologies
 

@@ -49,13 +49,18 @@ class InitCovarianceAccumulatorsNode:
     Produces the following keys in `shared_data`:
 
     Canonical mean accumulators:
-        - force_covariances: {"ua": dict, "res": list, "poly": list}
-        - torque_covariances: {"ua": dict, "res": list, "poly": list}
-        - forcetorque_covariances: {"res": list, "poly": list}  (6N x 6N means)
+        - force_covariances: {"ua": dict, "residue": list, "polymer": list,
+                               "complex": list}
+        - torque_covariances: {"ua": dict, "residue": list, "polymer": list,
+                                   "complex": list}
+        - forcetorque_covariances: {"residue": list, "polymer": list,
+                                   "complex": list}  (6N x 6N means)
 
     Counters:
-        - frame_counts: {"ua": dict, "res": np.ndarray[int], "poly": np.ndarray[int]}
-        - forcetorque_counts: {"res": np.ndarray[int], "poly": np.ndarray[int]}
+        - frame_counts: {"ua": dict, "residue": np.ndarray[int],
+           "polymer": np.ndarray[int], "complex": np.ndarray[int]}
+        - forcetorque_counts: {"residue": np.ndarray[int], "polymer": np.ndarray[int],
+             "complex": np.ndarray[int]}
 
     Group index mapping:
         - group_id_to_index: {group_id: index}
@@ -115,19 +120,35 @@ class InitCovarianceAccumulatorsNode:
         Returns:
             CovarianceAccumulators containing allocated containers.
         """
-        force_cov = {"ua": {}, "res": [None] * n_groups, "poly": [None] * n_groups}
-        torque_cov = {"ua": {}, "res": [None] * n_groups, "poly": [None] * n_groups}
+        force_cov = {
+            "ua": {},
+            "residue": [None] * n_groups,
+            "polymer": [None] * n_groups,
+            "complex": [None] * n_groups,
+        }
+        torque_cov = {
+            "ua": {},
+            "residue": [None] * n_groups,
+            "polymer": [None] * n_groups,
+            "complex": [None] * n_groups,
+        }
 
         frame_counts = {
             "ua": {},
-            "res": np.zeros(n_groups, dtype=int),
-            "poly": np.zeros(n_groups, dtype=int),
+            "residue": np.zeros(n_groups, dtype=int),
+            "polymer": np.zeros(n_groups, dtype=int),
+            "complex": np.zeros(n_groups, dtype=int),
         }
 
-        forcetorque_cov = {"res": [None] * n_groups, "poly": [None] * n_groups}
+        forcetorque_cov = {
+            "residue": [None] * n_groups,
+            "polymer": [None] * n_groups,
+            "complex": [None] * n_groups,
+        }
         forcetorque_counts = {
-            "res": np.zeros(n_groups, dtype=int),
-            "poly": np.zeros(n_groups, dtype=int),
+            "residue": np.zeros(n_groups, dtype=int),
+            "polymer": np.zeros(n_groups, dtype=int),
+            "complex": np.zeros(n_groups, dtype=int),
         }
 
         return CovarianceAccumulators(

@@ -82,11 +82,11 @@ class ConformationDAG:
 
         conformational_states: ConformationalStates = {
             "ua": states_ua,
-            "res": states_res,
+            "residue": states_res,
         }
         flexible_dihedrals: FlexibleStates = {
             "ua": flexible_ua,
-            "res": flexible_res,
+            "residue": flexible_res,
         }
 
         shared_data["conformational_states"] = conformational_states

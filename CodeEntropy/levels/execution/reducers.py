@@ -225,33 +225,65 @@ class CovarianceReducer:
                 )
             counts["ua"][key] = old_n + partial_n
 
-        for gid in stable_keys(partial.frame_counts["res"]):
-            partial_n = partial.frame_counts["res"][gid]
+        for gid in stable_keys(partial.frame_counts["residue"]):
+            partial_n = partial.frame_counts["residue"][gid]
             gi = gid2i[gid]
-            old_n = int(counts["res"][gi])
-            if gid in partial.force["res"]:
-                f_cov["res"][gi] = merge_means(
-                    f_cov["res"][gi], old_n, partial.force["res"][gid], partial_n
+            old_n = int(counts["residue"][gi])
+            if gid in partial.force["residue"]:
+                f_cov["residue"][gi] = merge_means(
+                    f_cov["residue"][gi],
+                    old_n,
+                    partial.force["residue"][gid],
+                    partial_n,
                 )
-            if gid in partial.torque["res"]:
-                t_cov["res"][gi] = merge_means(
-                    t_cov["res"][gi], old_n, partial.torque["res"][gid], partial_n
+            if gid in partial.torque["residue"]:
+                t_cov["residue"][gi] = merge_means(
+                    t_cov["residue"][gi],
+                    old_n,
+                    partial.torque["residue"][gid],
+                    partial_n,
                 )
-            counts["res"][gi] = old_n + partial_n
+            counts["residue"][gi] = old_n + partial_n
 
-        for gid in stable_keys(partial.frame_counts["poly"]):
-            partial_n = partial.frame_counts["poly"][gid]
+        for gid in stable_keys(partial.frame_counts["polymer"]):
+            partial_n = partial.frame_counts["polymer"][gid]
             gi = gid2i[gid]
-            old_n = int(counts["poly"][gi])
-            if gid in partial.force["poly"]:
-                f_cov["poly"][gi] = merge_means(
-                    f_cov["poly"][gi], old_n, partial.force["poly"][gid], partial_n
+            old_n = int(counts["polymer"][gi])
+            if gid in partial.force["polymer"]:
+                f_cov["polymer"][gi] = merge_means(
+                    f_cov["polymer"][gi],
+                    old_n,
+                    partial.force["polymer"][gid],
+                    partial_n,
                 )
-            if gid in partial.torque["poly"]:
-                t_cov["poly"][gi] = merge_means(
-                    t_cov["poly"][gi], old_n, partial.torque["poly"][gid], partial_n
+            if gid in partial.torque["polymer"]:
+                t_cov["polymer"][gi] = merge_means(
+                    t_cov["polymer"][gi],
+                    old_n,
+                    partial.torque["polymer"][gid],
+                    partial_n,
                 )
-            counts["poly"][gi] = old_n + partial_n
+            counts["polymer"][gi] = old_n + partial_n
+
+        for gid in stable_keys(partial.frame_counts["complex"]):
+            partial_n = partial.frame_counts["complex"][gid]
+            gi = gid2i[gid]
+            old_n = int(counts["complex"][gi])
+            if gid in partial.force["complex"]:
+                f_cov["complex"][gi] = merge_means(
+                    f_cov["complex"][gi],
+                    old_n,
+                    partial.force["complex"][gid],
+                    partial_n,
+                )
+            if gid in partial.torque["complex"]:
+                t_cov["complex"][gi] = merge_means(
+                    t_cov["complex"][gi],
+                    old_n,
+                    partial.torque["complex"][gid],
+                    partial_n,
+                )
+            counts["complex"][gi] = old_n + partial_n
 
     @staticmethod
     def _merge_forcetorque_partial(
@@ -269,23 +301,41 @@ class CovarianceReducer:
         ft_counts = shared_data["forcetorque_counts"]
         gid2i = shared_data["group_id_to_index"]
 
-        for gid in stable_keys(partial.forcetorque_counts["res"]):
-            partial_n = partial.forcetorque_counts["res"][gid]
+        for gid in stable_keys(partial.forcetorque_counts["residue"]):
+            partial_n = partial.forcetorque_counts["residue"][gid]
             gi = gid2i[gid]
-            old_n = int(ft_counts["res"][gi])
-            ft_cov["res"][gi] = merge_means(
-                ft_cov["res"][gi], old_n, partial.forcetorque["res"][gid], partial_n
+            old_n = int(ft_counts["residue"][gi])
+            ft_cov["residue"][gi] = merge_means(
+                ft_cov["residue"][gi],
+                old_n,
+                partial.forcetorque["residue"][gid],
+                partial_n,
             )
-            ft_counts["res"][gi] = old_n + partial_n
+            ft_counts["residue"][gi] = old_n + partial_n
 
-        for gid in stable_keys(partial.forcetorque_counts["poly"]):
-            partial_n = partial.forcetorque_counts["poly"][gid]
+        for gid in stable_keys(partial.forcetorque_counts["polymer"]):
+            partial_n = partial.forcetorque_counts["polymer"][gid]
             gi = gid2i[gid]
-            old_n = int(ft_counts["poly"][gi])
-            ft_cov["poly"][gi] = merge_means(
-                ft_cov["poly"][gi], old_n, partial.forcetorque["poly"][gid], partial_n
+            old_n = int(ft_counts["polymer"][gi])
+            ft_cov["polymer"][gi] = merge_means(
+                ft_cov["polymer"][gi],
+                old_n,
+                partial.forcetorque["polymer"][gid],
+                partial_n,
             )
-            ft_counts["poly"][gi] = old_n + partial_n
+            ft_counts["polymer"][gi] = old_n + partial_n
+
+        for gid in stable_keys(partial.forcetorque_counts["complex"]):
+            partial_n = partial.forcetorque_counts["complex"][gid]
+            gi = gid2i[gid]
+            old_n = int(ft_counts["complex"][gi])
+            ft_cov["complex"][gi] = merge_means(
+                ft_cov["complex"][gi],
+                old_n,
+                partial.forcetorque["complex"][gid],
+                partial_n,
+            )
+            ft_counts["complex"][gi] = old_n + partial_n
 
     def _reduce_force_and_torque(
         self,
@@ -320,35 +370,50 @@ class CovarianceReducer:
             n = counts["ua"][key]
             t_cov["ua"][key] = incremental_mean(t_cov["ua"].get(key), T, n)
 
-        for gid in stable_keys(f_frame["res"]):
-            F = f_frame["res"][gid]
+        for gid in stable_keys(f_frame["residue"]):
+            F = f_frame["residue"][gid]
             gi = gid2i[gid]
-            counts["res"][gi] += 1
-            n = counts["res"][gi]
-            f_cov["res"][gi] = incremental_mean(f_cov["res"][gi], F, n)
+            counts["residue"][gi] += 1
+            n = counts["residue"][gi]
+            f_cov["residue"][gi] = incremental_mean(f_cov["residue"][gi], F, n)
 
-        for gid in stable_keys(t_frame["res"]):
-            T = t_frame["res"][gid]
+        for gid in stable_keys(t_frame["residue"]):
+            T = t_frame["residue"][gid]
             gi = gid2i[gid]
-            if counts["res"][gi] == 0:
-                counts["res"][gi] += 1
-            n = counts["res"][gi]
-            t_cov["res"][gi] = incremental_mean(t_cov["res"][gi], T, n)
+            if counts["residue"][gi] == 0:
+                counts["residue"][gi] += 1
+            n = counts["residue"][gi]
+            t_cov["residue"][gi] = incremental_mean(t_cov["residue"][gi], T, n)
 
-        for gid in stable_keys(f_frame["poly"]):
-            F = f_frame["poly"][gid]
+        for gid in stable_keys(f_frame["polymer"]):
+            F = f_frame["polymer"][gid]
             gi = gid2i[gid]
-            counts["poly"][gi] += 1
-            n = counts["poly"][gi]
-            f_cov["poly"][gi] = incremental_mean(f_cov["poly"][gi], F, n)
+            counts["polymer"][gi] += 1
+            n = counts["polymer"][gi]
+            f_cov["polymer"][gi] = incremental_mean(f_cov["polymer"][gi], F, n)
 
-        for gid in stable_keys(t_frame["poly"]):
-            T = t_frame["poly"][gid]
+        for gid in stable_keys(t_frame["polymer"]):
+            T = t_frame["polymer"][gid]
             gi = gid2i[gid]
-            if counts["poly"][gi] == 0:
-                counts["poly"][gi] += 1
-            n = counts["poly"][gi]
-            t_cov["poly"][gi] = incremental_mean(t_cov["poly"][gi], T, n)
+            if counts["polymer"][gi] == 0:
+                counts["polymer"][gi] += 1
+            n = counts["polymer"][gi]
+            t_cov["polymer"][gi] = incremental_mean(t_cov["polymer"][gi], T, n)
+
+        for gid in stable_keys(f_frame["complex"]):
+            F = f_frame["complex"][gid]
+            gi = gid2i[gid]
+            counts["complex"][gi] += 1
+            n = counts["complex"][gi]
+            f_cov["complex"][gi] = incremental_mean(f_cov["complex"][gi], F, n)
+
+        for gid in stable_keys(t_frame["complex"]):
+            T = t_frame["complex"][gid]
+            gi = gid2i[gid]
+            if counts["complex"][gi] == 0:
+                counts["complex"][gi] += 1
+            n = counts["complex"][gi]
+            t_cov["complex"][gi] = incremental_mean(t_cov["complex"][gi], T, n)
 
     def _reduce_forcetorque(
         self,
@@ -371,16 +436,23 @@ class CovarianceReducer:
         gid2i = shared_data["group_id_to_index"]
         ft_frame = frame_out["forcetorque"]
 
-        for gid in stable_keys(ft_frame.get("res", {})):
-            M = ft_frame["res"][gid]
+        for gid in stable_keys(ft_frame.get("residue", {})):
+            M = ft_frame["residue"][gid]
             gi = gid2i[gid]
-            ft_counts["res"][gi] += 1
-            n = ft_counts["res"][gi]
-            ft_cov["res"][gi] = incremental_mean(ft_cov["res"][gi], M, n)
+            ft_counts["residue"][gi] += 1
+            n = ft_counts["residue"][gi]
+            ft_cov["residue"][gi] = incremental_mean(ft_cov["residue"][gi], M, n)
 
-        for gid in stable_keys(ft_frame.get("poly", {})):
-            M = ft_frame["poly"][gid]
+        for gid in stable_keys(ft_frame.get("polymer", {})):
+            M = ft_frame["polymer"][gid]
             gi = gid2i[gid]
-            ft_counts["poly"][gi] += 1
-            n = ft_counts["poly"][gi]
-            ft_cov["poly"][gi] = incremental_mean(ft_cov["poly"][gi], M, n)
+            ft_counts["polymer"][gi] += 1
+            n = ft_counts["polymer"][gi]
+            ft_cov["polymer"][gi] = incremental_mean(ft_cov["polymer"][gi], M, n)
+
+        for gid in stable_keys(ft_frame.get("complex", {})):
+            M = ft_frame["complex"][gid]
+            gi = gid2i[gid]
+            ft_counts["complex"][gi] += 1
+            n = ft_counts["complex"][gi]
+            ft_cov["complex"][gi] = incremental_mean(ft_cov["complex"][gi], M, n)

@@ -88,76 +88,114 @@ class FrameCovarianceNode:
         box = self._try_get_box(u)
         fragments = u.atoms.fragments
 
-        out_force: dict[str, dict[Any, Matrix]] = {"ua": {}, "res": {}, "poly": {}}
-        out_torque: dict[str, dict[Any, Matrix]] = {"ua": {}, "res": {}, "poly": {}}
+        out_force: dict[str, dict[Any, Matrix]] = {
+            "ua": {},
+            "residue": {},
+            "polymer": {},
+            "complex": {},
+        }
+        out_torque: dict[str, dict[Any, Matrix]] = {
+            "ua": {},
+            "residue": {},
+            "polymer": {},
+            "complex": {},
+        }
         out_ft: dict[str, dict[Any, Matrix]] | None = (
-            {"ua": {}, "res": {}, "poly": {}} if combined else None
+            {"ua": {}, "residue": {}, "polymer": {}, "complex": {}}
+            if combined
+            else None
         )
 
         ua_molcount: dict[tuple[int, int], int] = {}
         res_molcount: dict[int, int] = {}
         poly_molcount: dict[int, int] = {}
+        complex_molcount: dict[int, int] = {}
 
-        for group_id, mol_ids in sorted(groups.items()):
-            for mol_id in mol_ids:
-                mol = fragments[mol_id]
-                level_list = levels[mol_id]
-
-                if "united_atom" in level_list:
-                    self._process_united_atom(
+        for group_id, complex_ids in sorted(groups.items()):
+            for complex_id in complex_ids:
+                try:
+                    rep_id = complex_id[0]
+                except TypeError:
+                    rep_id = complex_id
+                if "complex" in levels[rep_id]:
+                    self._process_complex(
                         u=u,
-                        mol=mol,
-                        mol_id=mol_id,
+                        mol_id=complex_id,
                         group_id=group_id,
                         beads=beads,
                         axes_manager=axes_manager,
-                        axes_topology=axes_topology,
                         box=box,
                         force_partitioning=fp,
-                        axes=axes,
-                        is_highest=("united_atom" == level_list[-1]),
-                        out_force=out_force,
-                        out_torque=out_torque,
-                        molcount=ua_molcount,
-                    )
-
-                if "residue" in level_list:
-                    self._process_residue(
-                        u=u,
-                        mol=mol,
-                        mol_id=mol_id,
-                        group_id=group_id,
-                        beads=beads,
-                        axes_manager=axes_manager,
-                        axes_topology=axes_topology,
-                        box=box,
-                        axes=axes,
-                        force_partitioning=fp,
-                        is_highest=("residue" == level_list[-1]),
+                        is_highest=True,
                         out_force=out_force,
                         out_torque=out_torque,
                         out_ft=out_ft,
-                        molcount=res_molcount,
+                        molcount=complex_molcount,
                         combined=combined,
                     )
+                for mol_id in [complex_id]:
+                    try:
+                        mol_id = mol_id[0]
+                    except TypeError:
+                        mol_id = mol_id
+                    mol = fragments[mol_id]
+                    level_list = levels[mol_id]
 
-                if "polymer" in level_list:
-                    self._process_polymer(
-                        u=u,
-                        mol=mol,
-                        mol_id=mol_id,
-                        group_id=group_id,
-                        beads=beads,
-                        axes_manager=axes_manager,
-                        box=box,
-                        force_partitioning=fp,
-                        is_highest=("polymer" == level_list[-1]),
-                        out_force=out_force,
-                        out_torque=out_torque,
-                        out_ft=out_ft,
-                        molcount=poly_molcount,
-                        combined=combined,
-                    )
+                    if "united_atom" in level_list:
+                        self._process_united_atom(
+                            u=u,
+                            mol=mol,
+                            mol_id=mol_id,
+                            group_id=group_id,
+                            beads=beads,
+                            axes_manager=axes_manager,
+                            axes_topology=axes_topology,
+                            box=box,
+                            force_partitioning=fp,
+                            axes=axes,
+                            is_highest=("united_atom" == level_list[-1]),
+                            out_force=out_force,
+                            out_torque=out_torque,
+                            molcount=ua_molcount,
+                        )
+
+                    if "residue" in level_list:
+                        self._process_residue(
+                            u=u,
+                            mol=mol,
+                            mol_id=mol_id,
+                            group_id=group_id,
+                            beads=beads,
+                            axes_manager=axes_manager,
+                            axes_topology=axes_topology,
+                            box=box,
+                            axes=axes,
+                            force_partitioning=fp,
+                            is_highest=("residue" == level_list[-1]),
+                            out_force=out_force,
+                            out_torque=out_torque,
+                            out_ft=out_ft,
+                            molcount=res_molcount,
+                            combined=combined,
+                        )
+
+                    if "polymer" in level_list:
+                        self._process_polymer(
+                            u=u,
+                            mol=mol,
+                            mol_id=mol_id,
+                            group_id=group_id,
+                            beads=beads,
+                            axes_manager=axes_manager,
+                            box=box,
+                            force_partitioning=fp,
+                            is_highest=("polymer" == level_list[-1]),
+                            out_force=out_force,
+                            out_torque=out_torque,
+                            out_ft=out_ft,
+                            molcount=poly_molcount,
+                            combined=combined,
+                        )
 
         frame_cov: dict[str, Any] = {"force": out_force, "torque": out_torque}
         if combined and out_ft is not None:
@@ -335,17 +373,19 @@ class FrameCovarianceNode:
         F, T = self._ft.compute_frame_covariance(force_vecs, torque_vecs)
 
         n = molcount.get(group_id, 0) + 1
-        out_force["res"][group_id] = self._inc_mean(
-            out_force["res"].get(group_id), F, n
+        out_force["residue"][group_id] = self._inc_mean(
+            out_force["residue"].get(group_id), F, n
         )
-        out_torque["res"][group_id] = self._inc_mean(
-            out_torque["res"].get(group_id), T, n
+        out_torque["residue"][group_id] = self._inc_mean(
+            out_torque["residue"].get(group_id), T, n
         )
         molcount[group_id] = n
 
         if combined and is_highest and out_ft is not None:
             M = self._build_ft_block(force_vecs, torque_vecs)
-            out_ft["res"][group_id] = self._inc_mean(out_ft["res"].get(group_id), M, n)
+            out_ft["residue"][group_id] = self._inc_mean(
+                out_ft["residue"].get(group_id), M, n
+            )
 
     def _process_polymer(
         self,
@@ -395,7 +435,7 @@ class FrameCovarianceNode:
         bead = bead_groups[0]
 
         trans_axes, rot_axes, center, moi = self._get_polymer_axes(
-            mol=mol, bead=bead, axes_manager=axes_manager
+            bead=bead, axes_manager=axes_manager
         )
 
         force_vecs = [
@@ -421,18 +461,105 @@ class FrameCovarianceNode:
         F, T = self._ft.compute_frame_covariance(force_vecs, torque_vecs)
 
         n = molcount.get(group_id, 0) + 1
-        out_force["poly"][group_id] = self._inc_mean(
-            out_force["poly"].get(group_id), F, n
+        out_force["polymer"][group_id] = self._inc_mean(
+            out_force["polymer"].get(group_id), F, n
         )
-        out_torque["poly"][group_id] = self._inc_mean(
-            out_torque["poly"].get(group_id), T, n
+        out_torque["polymer"][group_id] = self._inc_mean(
+            out_torque["polymer"].get(group_id), T, n
         )
         molcount[group_id] = n
 
         if combined and is_highest and out_ft is not None:
             M = self._build_ft_block(force_vecs, torque_vecs)
-            out_ft["poly"][group_id] = self._inc_mean(
-                out_ft["poly"].get(group_id), M, n
+            out_ft["polymer"][group_id] = self._inc_mean(
+                out_ft["polymer"].get(group_id), M, n
+            )
+
+    def _process_complex(
+        self,
+        *,
+        u: Any,
+        mol_id: int,
+        group_id: int,
+        beads: dict[Any, list[Any]],
+        axes_manager: Any,
+        box: np.ndarray | None,
+        force_partitioning: float,
+        is_highest: bool,
+        out_force: dict[str, dict[Any, Matrix]],
+        out_torque: dict[str, dict[Any, Matrix]],
+        out_ft: dict[str, dict[Any, Matrix]] | None,
+        molcount: dict[int, int],
+        combined: bool,
+    ) -> None:
+        """Compute complex-level second moments for one complex.
+
+        Args:
+            u: Universe-like object used to resolve bead atom indices.
+            comp: universe fragment
+            mol_id: Molecule index used in bead lookup keys.
+            group_id: Molecule-group identifier used for within-frame averaging.
+            beads: Mapping of bead keys to reduced-universe atom-index arrays.
+            axes_manager: Axes helper used to build translation and rotation axes.
+            box: Optional periodic box vector.
+            force_partitioning: Force partitioning factor for highest-level vectors.
+            is_highest: Whether polymer is the highest active level.
+            out_force: Frame-local force second-moment accumulator, mutated in place.
+            out_torque: Frame-local torque second-moment accumulator, mutated in place.
+            out_ft: Optional combined force-torque accumulator, mutated in place.
+            molcount: Per-group sample counters, mutated in place.
+            combined: Whether combined force-torque matrices should be produced.
+        """
+        bead_key = (mol_id, "complex")
+        bead_idx_list = beads.get(bead_key, [])
+        if not bead_idx_list:
+            return
+
+        bead_groups = [u.atoms[idx] for idx in bead_idx_list]
+        if any(len(bg) == 0 for bg in bead_groups):
+            return
+
+        bead = bead_groups[0]
+
+        trans_axes, rot_axes, center, moi = self._get_polymer_axes(
+            bead=bead, axes_manager=axes_manager
+        )
+
+        force_vecs = [
+            self._ft.get_weighted_forces(
+                bead=bead,
+                trans_axes=np.asarray(trans_axes),
+                highest_level=is_highest,
+                force_partitioning=force_partitioning,
+            )
+        ]
+        torque_vecs = [
+            self._ft.get_weighted_torques(
+                bead=bead,
+                rot_axes=np.asarray(rot_axes),
+                center=np.asarray(center),
+                force_partitioning=force_partitioning,
+                moment_of_inertia=np.asarray(moi),
+                axes_manager=axes_manager,
+                box=box,
+            )
+        ]
+
+        F, T = self._ft.compute_frame_covariance(force_vecs, torque_vecs)
+
+        n = molcount.get(group_id, 0) + 1
+        out_force["complex"][group_id] = self._inc_mean(
+            out_force["complex"].get(group_id), F, n
+        )
+        out_torque["complex"][group_id] = self._inc_mean(
+            out_torque["complex"].get(group_id), T, n
+        )
+        molcount[group_id] = n
+
+        if combined and is_highest and out_ft is not None:
+            M = self._build_ft_block(force_vecs, torque_vecs)
+            out_ft["complex"][group_id] = self._inc_mean(
+                out_ft["complex"].get(group_id), M, n
             )
 
     def _build_ua_vectors(
@@ -677,25 +804,23 @@ class FrameCovarianceNode:
     def _get_polymer_axes(
         self,
         *,
-        mol: Any,
         bead: Any,
         axes_manager: Any,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Return axes, centre, and inertia data for a polymer bead.
+        For a polymer or complex, the trans and rot axes are the same.
 
         Args:
-            mol: Molecule fragment containing atoms.
             bead: Atom group representing the polymer bead.
             axes_manager: Axes helper used to select axes, centres, and moments.
 
         Returns:
             A tuple of translation axes, rotation axes, centre, and moments of inertia.
         """
-        make_whole(mol.atoms)
         make_whole(bead)
 
-        trans_axes = axes_manager.get_principal_axes_from_group(mol.atoms)
         rot_axes, moi = axes_manager.get_molecule_axes(bead)
+        trans_axes = rot_axes
         center = bead.center_of_mass(unwrap=True)
 
         return (
