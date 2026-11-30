@@ -89,7 +89,7 @@ The MDAnalysis package is used to identify and calculate the united atom dihedra
 
 For the residue level dihedrals, there is a choice of methods:
 
-- ua_backbone: the heavy backbone atoms from every residue, if there are two or more residues in the molecule, are collected into an atom group and the atomistic dihedrals from this group are used. 
+- ua_backbone: the heavy backbone atoms from every residue, if there are two or more residues in the molecule, are collected into an atom group and the atomistic dihedrals from this group are used.
 - res_pairs: four points are selected from two neighboring residues. These points are the atoms at the ends of the bond connecting the two residues and the center of geometry of each residue.
 - res_bonds: the bond between the first and second residues and the bond between the third and fourth residues are found. The four atoms at the ends of these two bonds are used as points for the dihedral angle calculation.
 - res_points: uses one point from each of four adjacent residues. This method uses the atoms bonded to other residues as edges and takes the center of the edges as the point for each residue.
@@ -129,6 +129,12 @@ CodeEntropy is using the united atom beads to determine if a molecule is treated
 
 where N is the number of neighbours the molecule has averaged over the number of frames and :math:`\sigma` is the symmetry number of the molecule.
 The max of 1 or the number of neighbours expression prevents the resulting orientational entropy value being less than zero.
+
+By default, :math:`\sigma` is computed from the molecule's bond graph using RDKit.
+This counts all permutations of the graph, including those that correspond to reflections,
+so it can be larger than the rotational symmetry number of the point group (for example 24 instead of 12 for methane).
+If :math:`\sigma` becomes larger than the neighbour term, :math:`\Omega_{\mathrm{orient}}` is limited to 1 and the orientational entropy is zero.
+The rotational symmetry number can be set with the ``symmetry_number`` option, either as one value for all molecules or per residue name; a value of 0 is used for spherical molecules and gives zero orientational entropy.
 
 .. math::
    S_{\mathrm{orient}} = R \ln{ \Omega_{\mathrm{orient}} }
