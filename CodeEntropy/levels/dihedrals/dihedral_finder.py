@@ -215,7 +215,7 @@ class DihedralDefinitions:
                         center = edges.center_of_geometry()
                         atom_search = data_container.select_atoms(
                             f"point {center[0]} {center[1]} {center[2]} 1.3"
-                            f" and resindex {residue}"
+                            f" and resindex {index}"
                         )
                     if len(atom_search) == 0:
                         point[residue] = edges[0]

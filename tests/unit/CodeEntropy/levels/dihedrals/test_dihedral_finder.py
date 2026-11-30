@@ -240,6 +240,46 @@ def test_method_res_points_res():
     assert result[0].indices == [0, 1, 2, 3]
 
 
+def test_method_res_points_res_uses_global_resindex_for_point_search():
+    dd = DihedralDefinitions()
+    atoms = [FakeAtom(index, position=(float(index), 0.0, 0.0)) for index in range(8)]
+    universe = FakeUniverse(atoms)
+
+    # Four two-atom residues whose global resindices do not start at zero, as
+    # for any molecule after the first in a multi-molecule system.
+    resindices = [10, 11, 12, 13]
+    residues = [
+        FakeResidue(
+            FakeAtomGroup(atoms[2 * i : 2 * i + 2], universe=universe),
+            resindex=resindex,
+        )
+        for i, resindex in enumerate(resindices)
+    ]
+
+    select_map = {}
+    for i, resindex in enumerate(resindices):
+        first, second = atoms[2 * i], atoms[2 * i + 1]
+        # Two edge atoms, so the point is searched near their centre.
+        select_map[f"resindex {resindex} and bonded not resindex {resindex}"] = (
+            FakeAtomGroup([first, second], universe=universe)
+        )
+        select_map[f"point {2 * i + 0.5} 0.0 0.0 1.3 and resindex {resindex}"] = (
+            FakeAtomGroup([second], universe=universe)
+        )
+
+    data_container = FakeAtomGroup(
+        atoms,
+        residues=residues,
+        select_map=select_map,
+        universe=universe,
+    )
+
+    result = dd.method_res_points(data_container, "residue")
+
+    assert len(result) == 1
+    assert result[0].indices == [1, 3, 5, 7]
+
+
 def test_method_res_pairs_ua():
     dd = DihedralDefinitions()
     atoms = [FakeAtom(index) for index in range(4)]
