@@ -96,6 +96,9 @@ markers = [
     "slow: long-running regression tests (20-30+ minutes)",
 ]
 
+[tool.coverage.run]
+source = ["CodeEntropy"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py311"
