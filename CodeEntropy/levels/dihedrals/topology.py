@@ -40,6 +40,9 @@ class MoleculeDihedralTopology:
 class DihedralTopologyDiscovery:
     """Discover molecule-level dihedral definitions for conformational analysis."""
 
+    def __init__(self):
+        self._dihedral_definitions = DihedralDefinitions()
+
     def _discover_group_dihedral_topology(
         self,
         data_container: Any,
@@ -145,7 +148,19 @@ class DihedralTopologyDiscovery:
             List of AtomGroups, each representing a dihedral definition.
         """
         atom_groups: list[Any] = []
-        self._dihedral_definitions = DihedralDefinitions()
+
+        if level == "united_atom":
+            selected_indices = {int(index) for index in data_container.indices}
+
+            for dihedral in data_container.dihedrals:
+                dihedral_indices = {int(index) for index in dihedral.atoms.indices}
+
+                if len(dihedral.atoms) == 4 and dihedral_indices.issubset(
+                    selected_indices
+                ):
+                    atom_groups.append(dihedral.atoms)
+            logger.debug("Level: %s, Dihedrals: %s", level, atom_groups)
+            return atom_groups
 
         if conf_type == "res_bonds":
             atom_groups = self._dihedral_definitions.method_res_bonds(

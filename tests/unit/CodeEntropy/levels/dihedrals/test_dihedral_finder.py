@@ -133,26 +133,6 @@ class FakeDihedral:
     atoms: FakeAtomGroup
 
 
-def test_method_res_bonds_ua():
-    dd = DihedralDefinitions()
-    atoms = [FakeAtom(index) for index in range(4)]
-    universe = FakeUniverse(atoms)
-    atom_group = FakeAtomGroup(atoms, universe=universe)
-    dihedral = FakeDihedral(atom_group)
-
-    data_container = FakeAtomGroup(
-        atoms,
-        dihedrals=[dihedral],
-        universe=universe,
-    )
-
-    result = dd.method_res_bonds(data_container, "united_atom")
-
-    assert len(result) == 1
-    assert result[0] is atom_group
-    assert result[0].indices == [0, 1, 2, 3]
-
-
 def test_method_res_bonds_res():
     dd = DihedralDefinitions()
     atoms = [FakeAtom(index) for index in range(4)]
@@ -172,26 +152,6 @@ def test_method_res_bonds_res():
     result = dd.method_res_bonds(data_container, "residue")
 
     assert len(result) == 1
-    assert result[0].indices == [0, 1, 2, 3]
-
-
-def test_method_res_points_ua():
-    dd = DihedralDefinitions()
-    atoms = [FakeAtom(index) for index in range(4)]
-    universe = FakeUniverse(atoms)
-    atom_group = FakeAtomGroup(atoms, universe=universe)
-    dihedral = FakeDihedral(atom_group)
-
-    data_container = FakeAtomGroup(
-        atoms,
-        dihedrals=[dihedral],
-        universe=universe,
-    )
-
-    result = dd.method_res_points(data_container, "united_atom")
-
-    assert len(result) == 1
-    assert result[0] is atom_group
     assert result[0].indices == [0, 1, 2, 3]
 
 
@@ -265,26 +225,6 @@ def test_method_res_points_res_uses_global_resindex_for_point_search():
 
     assert len(result) == 1
     assert result[0].indices == [1, 3, 5, 7]
-
-
-def test_method_res_pairs_ua():
-    dd = DihedralDefinitions()
-    atoms = [FakeAtom(index) for index in range(4)]
-    universe = FakeUniverse(atoms)
-    atom_group = FakeAtomGroup(atoms, universe=universe)
-    dihedral = FakeDihedral(atom_group)
-
-    data_container = FakeAtomGroup(
-        atoms,
-        dihedrals=[dihedral],
-        universe=universe,
-    )
-
-    result = dd.method_res_pairs(data_container, "united_atom")
-
-    assert len(result) == 1
-    assert result[0] is atom_group
-    assert result[0].indices == [0, 1, 2, 3]
 
 
 def test_method_res_pairs_res():
@@ -398,26 +338,6 @@ def test_method_res_pairs_res_skips_pairs_with_multiple_bonds():
     result = dd.method_res_pairs(data_container, "residue")
 
     assert result == []
-
-
-def test_method_ua_backbone_ua():
-    dd = DihedralDefinitions()
-    atoms = [FakeAtom(index) for index in range(4)]
-    universe = FakeUniverse(atoms)
-    atom_group = FakeAtomGroup(atoms, universe=universe)
-    dihedral = FakeDihedral(atom_group)
-
-    data_container = FakeAtomGroup(
-        atoms,
-        dihedrals=[dihedral],
-        universe=universe,
-    )
-
-    result = dd.method_ua_backbone(data_container, "united_atom")
-
-    assert len(result) == 1
-    assert result[0] is atom_group
-    assert result[0].indices == [0, 1, 2, 3]
 
 
 def test_method_ua_backbone_res():

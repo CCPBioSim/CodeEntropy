@@ -48,18 +48,6 @@ class DihedralDefinitions:
         """
         atom_groups: list[Any] = []
 
-        if level == "united_atom":
-            selected_indices = {int(index) for index in data_container.indices}
-
-            for dihedral in data_container.dihedrals:
-                dihedral_atoms = dihedral.atoms
-                dihedral_indices = {int(index) for index in dihedral_atoms.indices}
-
-                if len(dihedral_atoms) == 4 and dihedral_indices.issubset(
-                    selected_indices
-                ):
-                    atom_groups.append(dihedral_atoms)
-
         if level == "residue":
             num_residues = len(data_container.residues)
             if num_residues >= 4:
@@ -118,18 +106,6 @@ class DihedralDefinitions:
         """
         atom_groups: list[Any] = []
 
-        if level == "united_atom":
-            selected_indices = {int(index) for index in data_container.indices}
-
-            for dihedral in data_container.dihedrals:
-                dihedral_atoms = dihedral.atoms
-                dihedral_indices = {int(index) for index in dihedral_atoms.indices}
-
-                if len(dihedral_atoms) == 4 and dihedral_indices.issubset(
-                    selected_indices
-                ):
-                    atom_groups.append(dihedral_atoms)
-
         if level == "residue":
             num_residues = len(data_container.residues)
             if num_residues >= 2:
@@ -181,18 +157,6 @@ class DihedralDefinitions:
         """
         atom_groups: list[Any] = []
 
-        if level == "united_atom":
-            selected_indices = {int(index) for index in data_container.indices}
-
-            for dihedral in data_container.dihedrals:
-                dihedral_atoms = dihedral.atoms
-                dihedral_indices = {int(index) for index in dihedral_atoms.indices}
-
-                if len(dihedral_atoms) == 4 and dihedral_indices.issubset(
-                    selected_indices
-                ):
-                    atom_groups.append(dihedral_atoms)
-
         if level == "residue":
             num_residues = len(data_container.residues)
             point: dict[int, Any] = {}
@@ -237,18 +201,6 @@ class DihedralDefinitions:
         """
         atom_groups: list[Any] = []
 
-        if level == "united_atom":
-            selected_indices = {int(index) for index in data_container.indices}
-
-            for dihedral in data_container.dihedrals:
-                dihedral_atoms = dihedral.atoms
-                dihedral_indices = {int(index) for index in dihedral_atoms.indices}
-
-                if len(dihedral_atoms) == 4 and dihedral_indices.issubset(
-                    selected_indices
-                ):
-                    atom_groups.append(dihedral_atoms)
-
         if level == "residue":
             num_residues = len(data_container.residues)
             backbone = data_container.select_atoms("name H and not name H")
@@ -263,6 +215,7 @@ class DihedralDefinitions:
                         backbone += edges
                     elif len(edges) == 2:
                         chain = self._axes.get_chain(residue, edges[0], edges[1])
+                        chain.append(edges)  # since get_chain returns chain[1:-1]
                         for atom in chain:
                             backbone += atom
 
