@@ -18,6 +18,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import numpy as np
+
 from CodeEntropy.levels.axes import AxesCalculator
 
 logger = logging.getLogger(__name__)
@@ -137,12 +139,7 @@ class DihedralDefinitions:
                     residue2 = data_container.residues[residue - 1]
                     index2 = data_container.residues.resindices[residue - 1]
 
-                    center = residue1.atoms.center_of_geometry()
-                    atom_search = data_container.select_atoms(
-                        f"point {center[0]} {center[1]} {center[2]} 1.5"
-                        f" and resindex {index1}"
-                    )
-                    atom1 = atom_search[0]
+                    atom1 = self._atom_near_center(data_container, residue1, index1)
                     atom2 = self._atoms_in_source_bonded_to_target(
                         residue1,
                         residue2,
@@ -151,12 +148,7 @@ class DihedralDefinitions:
                         residue2,
                         residue1,
                     )
-                    center = residue2.atoms.center_of_geometry()
-                    atom_search = data_container.select_atoms(
-                        f"point {center[0]} {center[1]} {center[2]} 1.5"
-                        f" and resindex {index2}"
-                    )
-                    atom4 = atom_search[0]
+                    atom4 = self._atom_near_center(data_container, residue2, index2)
 
                     dihedral_atoms = atom1 + atom2 + atom3 + atom4
 
@@ -203,7 +195,7 @@ class DihedralDefinitions:
 
         if level == "residue":
             num_residues = len(data_container.residues)
-            point: list[Any] = {}
+            point: dict[int, Any] = {}
             if num_residues >= 4:
                 for residue in range(num_residues):
                     atom_search = []
@@ -275,11 +267,53 @@ class DihedralDefinitions:
                             backbone += atom
 
                 logger.debug("backbone = %s", backbone)
-                dihedrals = backbone.dihedrals
-                for d in dihedrals:
-                    atom_groups.append(d.atoms)
+                # ``AtomGroup.dihedrals`` includes every dihedral touching any
+                # backbone atom, so keep only those lying wholly on the backbone.
+                backbone_indices = {int(index) for index in backbone.indices}
+                for dihedral in backbone.dihedrals:
+                    dihedral_atoms = dihedral.atoms
+                    dihedral_indices = {int(index) for index in dihedral_atoms.indices}
+                    if dihedral_indices.issubset(backbone_indices):
+                        atom_groups.append(dihedral_atoms)
 
         return atom_groups
+
+    @staticmethod
+    def _atom_near_center(
+        data_container: Any,
+        residue: Any,
+        resindex: int,
+        radius: float = 1.5,
+    ) -> Any:
+        """Return an atom near the centre of geometry of a residue.
+
+        The first atom of the residue within ``radius`` of its centre of
+        geometry is returned. If no atom lies within ``radius`` (for example,
+        when the centre falls in empty space in a large or ring residue), the
+        atom of the residue nearest the centre is returned instead.
+
+        Args:
+            data_container: MDAnalysis container used for the point selection.
+            residue: Residue whose centre of geometry is used.
+            resindex: Global residue index of ``residue``.
+            radius: Search radius around the centre of geometry, in Angstrom.
+
+        Returns:
+            MDAnalysis Atom near the centre of geometry of ``residue``.
+        """
+        residue_atoms = residue.atoms
+        center = residue_atoms.center_of_geometry()
+        atom_search = data_container.select_atoms(
+            f"point {center[0]} {center[1]} {center[2]} {radius}"
+            f" and resindex {resindex}"
+        )
+        if len(atom_search) > 0:
+            return atom_search[0]
+
+        distances = np.linalg.norm(
+            np.asarray(residue_atoms.positions) - np.asarray(center), axis=1
+        )
+        return residue_atoms[int(np.argmin(distances))]
 
     @staticmethod
     def _atoms_in_source_bonded_to_target(
