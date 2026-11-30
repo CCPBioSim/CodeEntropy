@@ -232,7 +232,7 @@ class AxesCalculator:
                 Molecule and trajectory data.
             index (int):
                 Bead index (ordinal among heavy atoms).
-            res_index (int):
+            resindex (int):
                 Index of the residue the UA is in.
         Returns:
             Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
