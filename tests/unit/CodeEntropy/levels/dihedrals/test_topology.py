@@ -8,6 +8,7 @@ from unittest.mock import Mock, call
 
 import pytest
 
+from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
 from CodeEntropy.levels.dihedrals.topology import (
     DihedralTopologyDiscovery,
     MoleculeDihedralTopology,
@@ -109,6 +110,7 @@ def _make_discovery(
 ) -> DihedralTopologyDiscovery:
     discovery = DihedralTopologyDiscovery()
     discovery._universe_operations = universe_operations or Mock()
+    discovery._dihedral_definitions = DihedralDefinitions()
     return discovery
 
 
