@@ -11,6 +11,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
+
 logger = logging.getLogger(__name__)
 
 
@@ -37,6 +39,8 @@ class MoleculeDihedralTopology:
 
 class DihedralTopologyDiscovery:
     """Discover molecule-level dihedral definitions for conformational analysis."""
+
+    _dihedral_definitions = DihedralDefinitions()
 
     def _discover_group_dihedral_topology(
         self,

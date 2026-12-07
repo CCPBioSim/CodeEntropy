@@ -13,7 +13,6 @@ from typing import Any
 
 from rich.progress import TaskID
 
-from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
 from CodeEntropy.levels.dihedrals.peak_detection import ConformationPeakDetector
 from CodeEntropy.levels.dihedrals.state_assignment import (
     ConformationStateAssigner,
@@ -37,7 +36,6 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
                 - select_atoms(atomgroup, selection_string)
         """
         self._universe_operations = universe_operations
-        self._dihedral_definitions = DihedralDefinitions()
 
     def build_conformational_states(
         self,
