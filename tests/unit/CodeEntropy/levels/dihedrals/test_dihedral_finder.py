@@ -404,14 +404,16 @@ def test_method_ua_backbone_res_uses_chain_and_excludes_off_backbone_dihedrals()
     ]
 
     # Residue 1 has two edge atoms, so the backbone chain between them is used.
-    chain = [group([i], dihedrals=touching([i])) for i in (1, 2, 3)]
+    chain = [group([2], dihedrals=touching([2]))]
     dd._axes = MagicMock()
     dd._axes.get_chain.return_value = chain
 
     select_map = {
         "name H and not name H": group([]),
         "resindex 0 and bonded not resindex 0": group([0], dihedrals=touching([0])),
-        "resindex 1 and bonded not resindex 1": group([1, 3]),
+        "resindex 1 and bonded not resindex 1": group(
+            [1, 3], dihedrals=touching([1, 3])
+        ),
         "resindex 2 and bonded not resindex 2": group([4], dihedrals=touching([4])),
     }
 
