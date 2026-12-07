@@ -214,12 +214,8 @@ class DihedralDefinitions:
                     if len(edges) == 1:
                         backbone += edges
                     elif len(edges) == 2:
+                        backbone += edges
                         chain = self._axes.get_chain(residue, edges[0], edges[1])
-                        # since get_chain returns chain[1:-1]
-                        full_chain = []
-                        full_chain.append(edges[0])
-                        full_chain.append(chain)
-                        full_chain.append(edges[1])
                         for atom in chain:
                             backbone += atom
 
