@@ -361,33 +361,20 @@ class EntropyWorkflow:
         water_atoms = universe.select_atoms("water")
         water_resids = {res.resid for res in water_atoms.residues}
 
-        #   water_groups = {
-        #       gid: mol_ids
-        #       for gid, mol_ids in sorted(groups.items())
-        #       if any(
-        #           res.resid in water_resids
-        #           for mol in [universe.atoms.fragments[i] for i in mol_ids]
-        #           for res in mol.residues
-        #       )
-        #   }
-
-        water_groups = []
-        for group_id, complex_id in sorted(groups.items()):
-            for mol_id in complex_id:
-                try:
-                    rep_id = mol_id[0]
-                except TypeError:
-                    rep_id = mol_id
-                if any(
-                    res.resid in water_resids
-                    for mol in [universe.atoms.fragments[rep_id]]
-                    for res in mol.residues
-                ):
-                    water_groups.append(group_id)
+        water_groups = {
+            gid: complex_ids
+            for gid, complex_ids in sorted(groups.items())
+            if any(
+                res.resid in water_resids
+                for mol in [universe.atoms.fragments[i] for i in complex_ids[0]]
+                for res in mol.residues
+            )
+        }
 
         nonwater_groups = {
             gid: g for gid, g in sorted(groups.items()) if gid not in water_groups
         }
+
         return nonwater_groups, water_groups
 
     def _compute_water_entropy(

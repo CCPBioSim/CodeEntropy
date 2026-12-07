@@ -8,3 +8,4 @@ run1:
   start: 0
   end: 1
   step: 1
+  conf_type: "res_bonds"

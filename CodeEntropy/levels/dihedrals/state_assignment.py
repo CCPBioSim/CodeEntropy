@@ -202,8 +202,12 @@ class ConformationStateAssigner:
                     state_data.flexible_ua_updates[key],
                 )
 
-        states_res[group_id] = state_data.state_res
-        flexible_res[group_id] = state_data.flex_res
+        if group_id not in states_res.keys():
+            states_res[group_id] = state_data.state_res
+            flexible_res[group_id] = state_data.flex_res
+        else:
+            states_res[group_id].extend(state_data.state_res)
+            flexible_res[group_id] = max(flexible_res[group_id], state_data.flex_res)
 
     def _process_conformations_from_angles(
         self,
@@ -229,7 +233,7 @@ class ConformationStateAssigner:
             peak_counts,
         )
         states = self._state_strings_from_labels(labels)
-        return states, int(num_flexible)
+        return states, num_flexible
 
     @staticmethod
     def _pad_peak_values(peaks: list[Any]) -> tuple[np.ndarray, np.ndarray]:

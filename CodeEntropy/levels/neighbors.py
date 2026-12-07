@@ -42,6 +42,8 @@ class Neighbors:
         frame_counts: NeighborCounts = {}
 
         for group_id, complex_ids in groups.items():
+            total_neighbors = 0
+            sample_count = 0
             for molecule_ids in complex_ids:
                 if not molecule_ids:
                     frame_counts[group_id] = (0, 0)
@@ -53,12 +55,8 @@ class Neighbors:
                     molecule_ids = [molecule_ids]
                     rep_id = molecule_ids[0]
                 highest_level = levels[rep_id][-1]
-                total_neighbors = 0
-                sample_count = 0
 
                 for molecule_id in molecule_ids:
-                    # temp
-                    print(f"neighbors molecule_id {molecule_id}")
                     neighbors = self._get_neighbors_for_molecule(
                         universe=universe,
                         molecule_id=molecule_id,

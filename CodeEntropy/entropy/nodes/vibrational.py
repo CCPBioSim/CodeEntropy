@@ -95,75 +95,74 @@ class VibrationalEntropyNode:
             if not complex_ids:
                 continue
 
-            for mol_ids in complex_ids:
-                try:
-                    rep_mol_id = mol_ids[0]
-                except TypeError:
-                    rep_mol_id = mol_ids
-                rep_mol = fragments[rep_mol_id]
-                level_list = levels[rep_mol_id]
+            try:
+                rep_mol_id = complex_ids[0][0]
+            except TypeError:
+                rep_mol_id = complex_ids[0]
+            rep_mol = fragments[rep_mol_id]
+            level_list = levels[rep_mol_id]
 
-                for level in level_list:
-                    highest = level == level_list[-1]
+            for level in level_list:
+                highest = level == level_list[-1]
 
-                    if level == "united_atom":
-                        pair = self._compute_united_atom_entropy(
-                            ve=ve,
-                            temp=temp,
-                            group_id=group_id,
-                            residues=rep_mol.residues,
-                            force_ua=force_cov["ua"],
-                            torque_ua=torque_cov["ua"],
-                            flexible_ua=flexible["ua"],
-                            ua_frame_counts=ua_frame_counts,
-                            reporter=reporter,
-                            n_frames_default=shared_data.get("n_frames", 0),
-                            highest=highest,
+                if level == "united_atom":
+                    pair = self._compute_united_atom_entropy(
+                        ve=ve,
+                        temp=temp,
+                        group_id=group_id,
+                        residues=rep_mol.residues,
+                        force_ua=force_cov["ua"],
+                        torque_ua=torque_cov["ua"],
+                        flexible_ua=flexible["ua"],
+                        ua_frame_counts=ua_frame_counts,
+                        reporter=reporter,
+                        n_frames_default=shared_data.get("n_frames", 0),
+                        highest=highest,
+                    )
+                    self._store_results(results, group_id, level, pair)
+                    self._log_molecule_level_results(
+                        reporter, group_id, level, pair, use_ft_labels=False
+                    )
+                    continue
+
+                if level in ("residue", "polymer", "complex"):
+                    gi = gid2i[group_id]
+
+                    if level == "residue":
+                        flexible_res = flexible["residue"][group_id]
+                    else:
+                        flexible_res = 0  # No polymer level flexible dihedrals
+
+                    if combined and highest and ft_cov is not None:
+                        ftmat = self._get_indexed_matrix(ft_cov.get(level, []), gi)
+
+                        pair = self._compute_ft_entropy(
+                            ve=ve, temp=temp, ftmat=ftmat, flexible=flexible_res
                         )
                         self._store_results(results, group_id, level, pair)
                         self._log_molecule_level_results(
-                            reporter, group_id, level, pair, use_ft_labels=False
+                            reporter, group_id, level, pair, use_ft_labels=True
                         )
                         continue
 
-                    if level in ("residue", "polymer", "complex"):
-                        gi = gid2i[group_id]
+                    fmat = self._get_indexed_matrix(force_cov.get(level, []), gi)
+                    tmat = self._get_indexed_matrix(torque_cov.get(level, []), gi)
 
-                        if level == "residue":
-                            flexible_res = flexible["residue"][group_id]
-                        else:
-                            flexible_res = 0  # No polymer level flexible dihedrals
+                    pair = self._compute_force_torque_entropy(
+                        ve=ve,
+                        temp=temp,
+                        fmat=fmat,
+                        tmat=tmat,
+                        flexible=flexible_res,
+                        highest=highest,
+                    )
+                    self._store_results(results, group_id, level, pair)
+                    self._log_molecule_level_results(
+                        reporter, group_id, level, pair, use_ft_labels=False
+                    )
+                    continue
 
-                        if combined and highest and ft_cov is not None:
-                            ftmat = self._get_indexed_matrix(ft_cov.get(level, []), gi)
-
-                            pair = self._compute_ft_entropy(
-                                ve=ve, temp=temp, ftmat=ftmat, flexible=flexible_res
-                            )
-                            self._store_results(results, group_id, level, pair)
-                            self._log_molecule_level_results(
-                                reporter, group_id, level, pair, use_ft_labels=True
-                            )
-                            continue
-
-                        fmat = self._get_indexed_matrix(force_cov.get(level, []), gi)
-                        tmat = self._get_indexed_matrix(torque_cov.get(level, []), gi)
-
-                        pair = self._compute_force_torque_entropy(
-                            ve=ve,
-                            temp=temp,
-                            fmat=fmat,
-                            tmat=tmat,
-                            flexible=flexible_res,
-                            highest=highest,
-                        )
-                        self._store_results(results, group_id, level, pair)
-                        self._log_molecule_level_results(
-                            reporter, group_id, level, pair, use_ft_labels=False
-                        )
-                        continue
-
-                    raise ValueError(f"Unknown level: {level}")
+                raise ValueError(f"Unknown level: {level}")
 
         shared_data["vibrational_entropy"] = results
         return {"vibrational_entropy": results}

@@ -142,7 +142,7 @@ class MoleculeGrouper:
             signature = self._signature(fragment)
             rep_id = self._representative_id(signature_to_rep, signature, complex_id[0])
 
-            groups.setdefault(rep_id, []).append(complex_id[0])
+            groups.setdefault(rep_id, []).append(complex_id)
 
         return groups
 

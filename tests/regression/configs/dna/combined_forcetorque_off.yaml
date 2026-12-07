@@ -9,3 +9,4 @@ run1:
   end: 1
   step: 1
   combined_forcetorque: False
+  conf_type: "res_bonds"

@@ -208,8 +208,8 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
                     flexible_res=flexible_res,
                 )
 
-                if progress is not None and task is not None:
-                    progress.advance(task)
+            if progress is not None and task is not None:
+                progress.advance(task)
 
         logger.debug("States UA: %s", states_ua)
         logger.debug("Number of flexible dihedrals UA: %s", flexible_ua)
