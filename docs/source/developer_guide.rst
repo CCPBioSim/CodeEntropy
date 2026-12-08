@@ -154,7 +154,7 @@ across platforms and Python versions.
 Pull Request checks include:
 
 - Unit tests on Linux, macOS, and Windows
-- Python versions 3.12-3.14
+- Python versions 3.13-3.14
 - Quick regression tests
 - Documentation build
 - Pre-commit validation

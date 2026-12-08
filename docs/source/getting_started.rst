@@ -17,7 +17,7 @@ If you are new to CodeEntropy, start with **Example 1**.
 Requirements
 ------------
 
-* Python >= 3.12
+* Python >= 3.13
 
 
 Installation
