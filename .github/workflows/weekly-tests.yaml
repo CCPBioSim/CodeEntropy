@@ -25,6 +25,7 @@ jobs:
       package: CodeEntropy
       lowest-dependencies-check: true
       test-path: tests/unit
+      python-versions: '["3.13", "3.14"]'
       os: '["ubuntu-24.04", "macos-26", "windows-2025-vs2026"]'
       coverage: false
       timeout-minutes: 30

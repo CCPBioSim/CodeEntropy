@@ -20,5 +20,5 @@ jobs:
       contents: read
     with:
       os: '["ubuntu-24.04", "windows-2025-vs2026", "macos-26"]'
-      python-versions: '["3.12", "3.13", "3.14"]'
+      python-versions: '["3.13", "3.14"]'
       timeout-minutes: 30
