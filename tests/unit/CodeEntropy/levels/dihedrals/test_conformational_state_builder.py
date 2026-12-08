@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from CodeEntropy.levels.dihedrals.angle_observations import (
@@ -9,6 +10,7 @@ from CodeEntropy.levels.dihedrals.angle_observations import (
 from CodeEntropy.levels.dihedrals.conformational_state_builder import (
     ConformationStateBuilder,
 )
+from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
 from CodeEntropy.levels.dihedrals.peak_detection import DihedralPeakData
 from CodeEntropy.levels.dihedrals.state_assignment import (
     ConformationStateData,
@@ -255,3 +257,31 @@ def test_chunked_serial_with_progress_updates_and_advances_non_empty_group():
 
     progress.update.assert_any_call(44, title="Group 0")
     progress.advance.assert_called_with(44)
+
+
+def test_builder_can_find_residue_dihedrals_without_manual_setup():
+    """The real builder must expose everything ``_get_dihedrals`` relies on.
+
+    Guards against base-class state not being initialised through the
+    builder's ``__init__`` (e.g. an ``__init__`` on a mixin that never runs).
+    """
+    builder = ConformationStateBuilder(universe_operations=MagicMock())
+
+    # Fewer than four residues, so ``res_bonds`` finds no dihedrals, but the
+    # call must still reach ``DihedralDefinitions`` without an AttributeError.
+    container = SimpleNamespace(residues=[])
+
+    assert builder._get_dihedrals(container, "residue", "res_bonds") == []
+
+
+def test_builder_passes_injected_dependencies_to_topology():
+    universe_operations = MagicMock()
+    dihedral_definitions = MagicMock(spec=DihedralDefinitions)
+
+    builder = ConformationStateBuilder(
+        universe_operations=universe_operations,
+        dihedral_definitions=dihedral_definitions,
+    )
+
+    assert builder._universe_operations is universe_operations
+    assert builder._dihedral_definitions is dihedral_definitions

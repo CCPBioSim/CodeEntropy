@@ -40,7 +40,22 @@ class MoleculeDihedralTopology:
 class DihedralTopologyDiscovery:
     """Discover molecule-level dihedral definitions for conformational analysis."""
 
-    _dihedral_definitions = DihedralDefinitions()
+    def __init__(
+        self,
+        universe_operations: Any,
+        dihedral_definitions: DihedralDefinitions | None = None,
+    ) -> None:
+        """Initialise the topology helper with its dependencies.
+
+        Args:
+            universe_operations: Object providing
+                ``extract_fragment_atomgroup(data_container, molecule_id)``.
+            dihedral_definitions: Optional `DihedralDefinitions` dependency. If
+                not provided, a default instance is created.
+        """
+        super().__init__()
+        self._universe_operations = universe_operations
+        self._dihedral_definitions = dihedral_definitions or DihedralDefinitions()
 
     def _discover_group_dihedral_topology(
         self,

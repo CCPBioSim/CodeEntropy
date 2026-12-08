@@ -21,7 +21,7 @@ class _PeakDetector(ConformationPeakDetector):
 
     def __init__(self) -> None:
         """Initialize the test detector."""
-        self._universe_operations = MagicMock()
+        super().__init__(universe_operations=MagicMock())
 
 
 def _make_task(

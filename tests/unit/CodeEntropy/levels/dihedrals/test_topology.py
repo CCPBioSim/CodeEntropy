@@ -108,10 +108,7 @@ class FakeDihedral:
 def _make_discovery(
     universe_operations: Any | None = None,
 ) -> DihedralTopologyDiscovery:
-    discovery = DihedralTopologyDiscovery()
-    discovery._universe_operations = universe_operations or Mock()
-    discovery._dihedral_definitions = DihedralDefinitions()
-    return discovery
+    return DihedralTopologyDiscovery(universe_operations=universe_operations or Mock())
 
 
 def test_molecule_dihedral_topology_stores_expected_fields() -> None:
@@ -478,3 +475,41 @@ def test_discover_group_dihedral_topology_respects_enabled_levels(
 
     select_heavy_residue.assert_not_called()
     get_dihedrals.assert_called_once_with(molecule, "residue", "res_bonds")
+
+
+def test_init_stores_injected_dependencies() -> None:
+    universe_operations = Mock()
+    dihedral_definitions = Mock(spec=DihedralDefinitions)
+
+    discovery = DihedralTopologyDiscovery(
+        universe_operations=universe_operations,
+        dihedral_definitions=dihedral_definitions,
+    )
+
+    assert discovery._universe_operations is universe_operations
+    assert discovery._dihedral_definitions is dihedral_definitions
+
+
+def test_init_creates_own_dihedral_definitions_by_default() -> None:
+    first = DihedralTopologyDiscovery(universe_operations=Mock())
+    second = DihedralTopologyDiscovery(universe_operations=Mock())
+
+    assert isinstance(first._dihedral_definitions, DihedralDefinitions)
+    assert first._dihedral_definitions is not second._dihedral_definitions
+
+
+def test_get_dihedrals_residue_uses_injected_dihedral_definitions() -> None:
+    dihedral_definitions = Mock(spec=DihedralDefinitions)
+    dihedral_definitions.method_res_pairs.return_value = ["dihedral"]
+    discovery = DihedralTopologyDiscovery(
+        universe_operations=Mock(),
+        dihedral_definitions=dihedral_definitions,
+    )
+    container = Mock()
+
+    result = discovery._get_dihedrals(container, "residue", "res_pairs")
+
+    assert result == ["dihedral"]
+    dihedral_definitions.method_res_pairs.assert_called_once_with(
+        data_container=container, level="residue"
+    )

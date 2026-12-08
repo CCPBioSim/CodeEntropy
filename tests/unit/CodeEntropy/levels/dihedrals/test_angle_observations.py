@@ -19,7 +19,7 @@ class _AngleCollector(DihedralAngleCollector):
 
     def __init__(self) -> None:
         """Initialize the test collector."""
-        self._universe_operations = MagicMock()
+        super().__init__(universe_operations=MagicMock())
 
 
 def _make_frame_selection(*indices: int) -> FrameSelection:

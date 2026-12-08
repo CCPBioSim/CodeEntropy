@@ -13,6 +13,7 @@ from typing import Any
 
 from rich.progress import TaskID
 
+from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
 from CodeEntropy.levels.dihedrals.peak_detection import ConformationPeakDetector
 from CodeEntropy.levels.dihedrals.state_assignment import (
     ConformationStateAssigner,
@@ -27,15 +28,24 @@ logger = logging.getLogger(__name__)
 class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssigner):
     """Build conformational state labels from selected-frame dihedral angles."""
 
-    def __init__(self, universe_operations: Any) -> None:
+    def __init__(
+        self,
+        universe_operations: Any,
+        dihedral_definitions: DihedralDefinitions | None = None,
+    ) -> None:
         """Initialise the analysis helper.
 
         Args:
             universe_operations: Object providing helper methods:
                 - extract_fragment(data_container, molecule_id)
                 - select_atoms(atomgroup, selection_string)
+            dihedral_definitions: Optional `DihedralDefinitions` dependency. If
+                not provided, a default instance is created.
         """
-        self._universe_operations = universe_operations
+        super().__init__(
+            universe_operations=universe_operations,
+            dihedral_definitions=dihedral_definitions,
+        )
 
     def build_conformational_states(
         self,
