@@ -139,6 +139,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
             return states_ua, states_res, flexible_ua, flexible_res
 
         for group_id, complex_ids in groups.items():
+            observables = []
             for molecules in complex_ids:
                 if not molecules:
                     if progress is not None and task is not None:
@@ -171,7 +172,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
                     topology.molecule_order: topology for topology in topologies
                 }
 
-                observables = [
+                mol_observables = [
                     self._collect_angle_observable(
                         topology=topology_by_order[task_item.molecule_order],
                         task=task_item,
@@ -180,33 +181,38 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
                     for task_item in tasks
                 ]
 
-                peak_data = self._reduce_angle_observables_to_peak_data(
-                    observables=observables,
+                if observables is None:
+                    observables = mol_observables
+                else:
+                    observables.extend(mol_observables)
+
+            peak_data = self._reduce_angle_observables_to_peak_data(
+                observables=observables,
+                level_list=level_list,
+                bin_width=bin_width,
+            )
+
+            state_partials = [
+                self._assign_state_partial_from_observable(
+                    observable=observable,
+                    topology=topology_by_order[observable.task.molecule_order],
                     level_list=level_list,
-                    bin_width=bin_width,
+                    peaks_ua=peak_data.peaks_ua,
+                    peaks_res=peak_data.peaks_res,
                 )
+                for observable in observables
+            ]
 
-                state_partials = [
-                    self._assign_state_partial_from_observable(
-                        observable=observable,
-                        topology=topology_by_order[observable.task.molecule_order],
-                        level_list=level_list,
-                        peaks_ua=peak_data.peaks_ua,
-                        peaks_res=peak_data.peaks_res,
-                    )
-                    for observable in observables
-                ]
+            state_data = self._reduce_state_partials(state_partials)
 
-                state_data = self._reduce_state_partials(state_partials)
-
-                self._merge_group_state_data(
-                    group_id=group_id,
-                    state_data=state_data,
-                    states_ua=states_ua,
-                    states_res=states_res,
-                    flexible_ua=flexible_ua,
-                    flexible_res=flexible_res,
-                )
+            self._merge_group_state_data(
+                group_id=group_id,
+                state_data=state_data,
+                states_ua=states_ua,
+                states_res=states_res,
+                flexible_ua=flexible_ua,
+                flexible_res=flexible_res,
+            )
 
             if progress is not None and task is not None:
                 progress.advance(task)
