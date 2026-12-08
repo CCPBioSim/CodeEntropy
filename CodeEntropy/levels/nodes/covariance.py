@@ -95,9 +95,6 @@ class FrameCovarianceNode:
         )
 
         ua_molcount: dict[tuple[int, int], int] = {}
-        res_molcount: dict[int, int] = {}
-        poly_molcount: dict[int, int] = {}
-
         for group_id, mol_ids in sorted(groups.items()):
             for mol_id in mol_ids:
                 mol = fragments[mol_id]
@@ -120,7 +117,7 @@ class FrameCovarianceNode:
                         out_torque=out_torque,
                         molcount=ua_molcount,
                     )
-
+                """
                 if "residue" in level_list:
                     self._process_residue(
                         u=u,
@@ -158,7 +155,7 @@ class FrameCovarianceNode:
                         molcount=poly_molcount,
                         combined=combined,
                     )
-
+                """
         frame_cov: dict[str, Any] = {"force": out_force, "torque": out_torque}
         if combined and out_ft is not None:
             frame_cov["forcetorque"] = out_ft
@@ -453,16 +450,18 @@ class FrameCovarianceNode:
 
         resindex = local_res_i + relative_res_i
         residue = residue_group.select_atoms(f"resindex {resindex}")
+        print(f"The resindex is: {resindex}")
 
         for ua_i, bead in enumerate(bead_groups):
             ua_topology = None
             if axes == "topology":
                 ua_topology = axes_topology.ua.get((mol_id, local_res_i, ua_i))
+                print(f"The topology is: {ua_topology}")
 
                 if ua_topology is not None:
                     trans_axes, rot_axes, center, moi = (
                         axes_manager.get_UA_axes_from_topology(
-                            u=u,
+                            u=residue_group,
                             residue_atoms=residue.atoms,
                             topology=ua_topology,
                             box=box,
