@@ -170,6 +170,13 @@ ARG_SPECS: dict[str, ArgSpec] = {
         help="Type of neighbour search to use. Default is RAD; grid search is also "
         "available.",
     ),
+    "conf_type": ArgSpec(
+        type=str,
+        default="ua_backbone",
+        help="Method for identifying the residue-level dihedrals for "
+        "conformational entropy. One of ua_backbone, res_pairs, res_bonds or "
+        "res_points. Default is ua_backbone.",
+    ),
     "symmetry_number": ArgSpec(
         type=str,
         nargs="+",
@@ -559,6 +566,7 @@ class ConfigResolver:
         self._check_input_force_partitioning(args)
         self._check_parallel_frame_options(args)
         self._check_input_axes(args)
+        self._check_input_conf_type(args)
         self._check_input_symmetry_number(args)
 
     @staticmethod
@@ -571,6 +579,18 @@ class ConfigResolver:
                 f"Invalid 'axes': {args.axes!r}. Must be one of {', '.join(valid)}."
             )
         args.axes = axes
+
+    @staticmethod
+    def _check_input_conf_type(args: argparse.Namespace) -> None:
+        """Check that the conformational dihedral method is supported."""
+        valid = ("ua_backbone", "res_pairs", "res_bonds", "res_points")
+        conf_type = str(args.conf_type).strip().lower()
+        if conf_type not in valid:
+            raise ValueError(
+                f"Invalid 'conf_type': {args.conf_type!r}. "
+                f"Must be one of {', '.join(valid)}."
+            )
+        args.conf_type = conf_type
 
     @staticmethod
     def _check_input_start(u: Any, args: argparse.Namespace) -> None:

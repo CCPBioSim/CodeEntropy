@@ -36,6 +36,7 @@ def make_args():
             temperature=298.0,
             force_partitioning=0.5,
             axes="local",
+            conf_type="ua_backbone",
         )
         base.update(overrides)
         # validation functions only require attribute access; SimpleNamespace is ideal

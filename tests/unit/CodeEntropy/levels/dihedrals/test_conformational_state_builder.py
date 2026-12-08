@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from CodeEntropy.levels.dihedrals.angle_observations import (
@@ -9,6 +10,7 @@ from CodeEntropy.levels.dihedrals.angle_observations import (
 from CodeEntropy.levels.dihedrals.conformational_state_builder import (
     ConformationStateBuilder,
 )
+from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
 from CodeEntropy.levels.dihedrals.peak_detection import DihedralPeakData
 from CodeEntropy.levels.dihedrals.state_assignment import (
     ConformationStateData,
@@ -48,6 +50,7 @@ def test_build_conformational_states_defaults_chunk_size_to_selected_frame_count
         levels={7: ["residue"]},
         groups={0: [7]},
         bin_width=30.0,
+        conf_type="res_bonds",
         frame_selection=frame_selection,
     )
 
@@ -57,6 +60,7 @@ def test_build_conformational_states_defaults_chunk_size_to_selected_frame_count
         levels={7: ["residue"]},
         groups={0: [7]},
         bin_width=30.0,
+        conf_type="res_bonds",
         frame_selection=frame_selection,
         chunk_size=3,
         progress=None,
@@ -75,6 +79,7 @@ def test_build_conformational_states_passes_explicit_chunk_size():
         levels={7: ["residue"]},
         groups={0: [7]},
         bin_width=30.0,
+        conf_type="res_bonds",
         frame_selection=frame_selection,
         chunk_size=2,
     )
@@ -96,6 +101,7 @@ def test_chunked_serial_rejects_invalid_chunk_size():
             levels={},
             groups={},
             bin_width=30.0,
+            conf_type="res_bonds",
             frame_selection=_make_frame_selection(start=0, stop=1, step=1),
             chunk_size=0,
         )
@@ -115,6 +121,7 @@ def test_build_conformational_states_with_progress_handles_no_groups():
         levels={},
         groups={},
         bin_width=30.0,
+        conf_type="res_bonds",
         frame_selection=_make_frame_selection(start=0, stop=1, step=1),
         progress=progress,
     )
@@ -138,6 +145,7 @@ def test_build_conformational_states_with_progress_skips_empty_molecule_group():
         levels={},
         groups={0: []},
         bin_width=30.0,
+        conf_type="res_bonds",
         frame_selection=_make_frame_selection(start=0, stop=1, step=1),
         progress=progress,
     )
@@ -173,6 +181,7 @@ def test_chunked_serial_group_flow_calls_domain_phases_in_order():
             levels={7: ["united_atom"]},
             groups={0: [7]},
             bin_width=30.0,
+            conf_type="res_bonds",
             frame_selection=frame_selection,
             chunk_size=2,
         )
@@ -187,6 +196,7 @@ def test_chunked_serial_group_flow_calls_domain_phases_in_order():
         group_id=0,
         molecules=[7],
         level_list=["united_atom"],
+        conf_type="res_bonds",
     )
     builder._build_conformation_chunk_tasks.assert_called_once_with(
         topologies=[topology],
@@ -209,6 +219,7 @@ def test_chunked_serial_group_flow_calls_domain_phases_in_order():
         level_list=["united_atom"],
         peaks_ua=peak_data.peaks_ua,
         peaks_res=peak_data.peaks_res,
+        conf_type="res_bonds",
     )
     builder._reduce_state_partials.assert_called_once_with([partial])
 
@@ -238,6 +249,7 @@ def test_chunked_serial_with_progress_updates_and_advances_non_empty_group():
         levels={7: ["united_atom"]},
         groups={0: [7]},
         bin_width=30.0,
+        conf_type="res_bonds",
         frame_selection=frame_selection,
         chunk_size=2,
         progress=progress,
@@ -245,3 +257,31 @@ def test_chunked_serial_with_progress_updates_and_advances_non_empty_group():
 
     progress.update.assert_any_call(44, title="Group 0")
     progress.advance.assert_called_with(44)
+
+
+def test_builder_can_find_residue_dihedrals_without_manual_setup():
+    """The real builder must expose everything ``_get_dihedrals`` relies on.
+
+    Guards against base-class state not being initialised through the
+    builder's ``__init__`` (e.g. an ``__init__`` on a mixin that never runs).
+    """
+    builder = ConformationStateBuilder(universe_operations=MagicMock())
+
+    # Fewer than four residues, so ``res_bonds`` finds no dihedrals, but the
+    # call must still reach ``DihedralDefinitions`` without an AttributeError.
+    container = SimpleNamespace(residues=[])
+
+    assert builder._get_dihedrals(container, "residue", "res_bonds") == []
+
+
+def test_builder_passes_injected_dependencies_to_topology():
+    universe_operations = MagicMock()
+    dihedral_definitions = MagicMock(spec=DihedralDefinitions)
+
+    builder = ConformationStateBuilder(
+        universe_operations=universe_operations,
+        dihedral_definitions=dihedral_definitions,
+    )
+
+    assert builder._universe_operations is universe_operations
+    assert builder._dihedral_definitions is dihedral_definitions

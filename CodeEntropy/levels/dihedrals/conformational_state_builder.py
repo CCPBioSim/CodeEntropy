@@ -13,6 +13,7 @@ from typing import Any
 
 from rich.progress import TaskID
 
+from CodeEntropy.levels.dihedrals.dihedral_finder import DihedralDefinitions
 from CodeEntropy.levels.dihedrals.peak_detection import ConformationPeakDetector
 from CodeEntropy.levels.dihedrals.state_assignment import (
     ConformationStateAssigner,
@@ -27,15 +28,24 @@ logger = logging.getLogger(__name__)
 class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssigner):
     """Build conformational state labels from selected-frame dihedral angles."""
 
-    def __init__(self, universe_operations: Any) -> None:
+    def __init__(
+        self,
+        universe_operations: Any,
+        dihedral_definitions: DihedralDefinitions | None = None,
+    ) -> None:
         """Initialise the analysis helper.
 
         Args:
             universe_operations: Object providing helper methods:
                 - extract_fragment(data_container, molecule_id)
                 - select_atoms(atomgroup, selection_string)
+            dihedral_definitions: Optional `DihedralDefinitions` dependency. If
+                not provided, a default instance is created.
         """
-        self._universe_operations = universe_operations
+        super().__init__(
+            universe_operations=universe_operations,
+            dihedral_definitions=dihedral_definitions,
+        )
 
     def build_conformational_states(
         self,
@@ -43,6 +53,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
         levels: dict[Any, list[str]],
         groups: dict[int, list[Any]],
         bin_width: float,
+        conf_type: str,
         frame_selection: FrameSelection,
         progress: _RichProgressSink | None = None,
         chunk_size: int | None = None,
@@ -78,6 +89,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
             levels=levels,
             groups=groups,
             bin_width=bin_width,
+            conf_type=conf_type,
             frame_selection=frame_selection,
             chunk_size=chunk_size,
             progress=progress,
@@ -89,6 +101,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
         levels: dict[Any, list[str]],
         groups: dict[int, list[Any]],
         bin_width: float,
+        conf_type: str,
         frame_selection: FrameSelection,
         chunk_size: int,
         progress: _RichProgressSink | None = None,
@@ -156,6 +169,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
                 group_id=group_id,
                 molecules=molecules,
                 level_list=level_list,
+                conf_type=conf_type,
             )
             tasks = self._build_conformation_chunk_tasks(
                 topologies=topologies,
@@ -188,6 +202,7 @@ class ConformationStateBuilder(ConformationPeakDetector, ConformationStateAssign
                     level_list=level_list,
                     peaks_ua=peak_data.peaks_ua,
                     peaks_res=peak_data.peaks_res,
+                    conf_type=conf_type,
                 )
                 for observable in observables
             ]
