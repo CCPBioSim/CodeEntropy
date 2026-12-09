@@ -95,6 +95,9 @@ class FrameCovarianceNode:
         )
 
         ua_molcount: dict[tuple[int, int], int] = {}
+        res_molcount: dict[int, int] = {}
+        poly_molcount: dict[int, int] = {}
+
         for group_id, mol_ids in sorted(groups.items()):
             for mol_id in mol_ids:
                 mol = fragments[mol_id]
@@ -117,7 +120,7 @@ class FrameCovarianceNode:
                         out_torque=out_torque,
                         molcount=ua_molcount,
                     )
-                """
+
                 if "residue" in level_list:
                     self._process_residue(
                         u=u,
@@ -155,7 +158,7 @@ class FrameCovarianceNode:
                         molcount=poly_molcount,
                         combined=combined,
                     )
-                """
+
         frame_cov: dict[str, Any] = {"force": out_force, "torque": out_torque}
         if combined and out_ft is not None:
             frame_cov["forcetorque"] = out_ft
