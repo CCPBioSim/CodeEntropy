@@ -453,18 +453,16 @@ class FrameCovarianceNode:
 
         resindex = local_res_i + relative_res_i
         residue = residue_group.select_atoms(f"resindex {resindex}")
-        print(f"The resindex is: {resindex}")
 
         for ua_i, bead in enumerate(bead_groups):
             ua_topology = None
             if axes == "topology":
                 ua_topology = axes_topology.ua.get((mol_id, local_res_i, ua_i))
-                print(f"The topology is: {ua_topology}")
 
                 if ua_topology is not None:
                     trans_axes, rot_axes, center, moi = (
                         axes_manager.get_UA_axes_from_topology(
-                            u=residue_group,
+                            u=u,
                             residue_atoms=residue.atoms,
                             topology=ua_topology,
                             box=box,
