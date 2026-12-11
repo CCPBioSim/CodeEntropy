@@ -120,7 +120,7 @@ class FrameCovarianceNode:
                 if "complex" in levels[rep_id]:
                     self._process_complex(
                         u=u,
-                        mol_id=complex_id,
+                        mol_id=rep_id,
                         group_id=group_id,
                         beads=beads,
                         axes_manager=axes_manager,
@@ -521,9 +521,10 @@ class FrameCovarianceNode:
 
         bead = bead_groups[0]
 
-        trans_axes, rot_axes, center, moi = self._get_polymer_axes(
-            bead=bead, axes_manager=axes_manager
-        )
+        moment_of_inertia = bead.moment_of_inertia()
+        trans_axes, moi = axes_manager.get_principal_axes_from_tensor(moment_of_inertia)
+        rot_axes = trans_axes
+        center = bead.center_of_mass()
 
         force_vecs = [
             self._ft.get_weighted_forces(

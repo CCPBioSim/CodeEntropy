@@ -232,6 +232,7 @@ class ConformationStateAssigner:
             padded_peaks,
             peak_counts,
         )
+
         states = self._state_strings_from_labels(labels)
         return states, num_flexible
 

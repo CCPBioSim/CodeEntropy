@@ -85,7 +85,6 @@ class InitCovarianceAccumulatorsNode:
         accumulators = self._build_accumulators(
             n_groups=len(group_index.index_to_group_id)
         )
-
         self._attach_to_shared_data(shared_data, group_index, accumulators)
         return self._build_return_payload(shared_data)
 

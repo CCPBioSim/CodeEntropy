@@ -84,7 +84,8 @@ def assign_peak_labels_and_count_flexible(
         ``(n_frames, n_dihedrals)`` and the number of flexible dihedrals.
     """
     n_frames = angles.shape[0]
-    n_dihedrals = angles.shape[1]
+    # n_dihedrals = angles.shape[1]
+    n_dihedrals = len(peak_counts)
     labels = np.zeros((n_frames, n_dihedrals), dtype=np.int64)
     flexible_count = 0
 

@@ -193,7 +193,15 @@ class BuildBeadsNode:
             mol_id: Molecule (fragment) index.
             mol: MDAnalysis AtomGroup representing the molecule.
         """
-        data_container = u.fragments[complex_id]
+        atoms = []
+        for i in complex_id:
+            atoms.extend(u.atoms.fragments[i].resids)
+        resids = np.unique(atoms)
+        select_string = ""
+        for i in resids[0:-1]:
+            select_string += f"resid {i} or "
+        select_string += f"resid {resids[-1]}"
+        data_container = u.select_atoms(select_string)
         complex_beads = self._hier.get_beads(data_container, "complex")
         kept: list[np.ndarray] = []
 

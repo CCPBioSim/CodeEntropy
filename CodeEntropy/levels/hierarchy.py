@@ -77,9 +77,6 @@ class HierarchyBuilder:
             if len(molecules) > 1:
                 levels[molecules[0]].append("complex")
 
-        # TEMP TODO
-        print(f"complex_list {complex_list}")
-
         logger.debug("Selected levels: %s", levels)
         return complex_list, levels
 
